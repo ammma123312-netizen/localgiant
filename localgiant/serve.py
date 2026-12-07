@@ -1,0 +1,115 @@
+"""One command: probe this machine, plan the placement, pin the hot bytes, start llama-server.
+
+    python -m localgiant serve model.gguf
+    python -m localgiant serve model.gguf --imatrix my.imatrix.gguf --ctx 16384
+    python -m localgiant serve model.gguf --dry-run        # print the plan and command only
+
+Then point any OpenAI-compatible client (the bundled app, LiteLLM router, curl) at
+http://127.0.0.1:8080/v1. Works the same on a laptop, a desktop or any rented server:
+nothing here depends on a hosted service.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+from localgiant.gguf import read_gguf
+from localgiant.hotness import load_imatrix
+from localgiant.hw import probe
+from localgiant.plan import KV_TYPES, plan
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def find_server(explicit: str | None) -> str | None:
+    for c in (explicit, os.environ.get("LLAMA_SERVER"), shutil.which("llama-server"),
+              os.path.expanduser("~/llama.cpp/build/bin/llama-server")):
+        if c and os.path.exists(c):
+            return c
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="localgiant serve", description=__doc__.split("\n\n")[0])
+    ap.add_argument("model", help="GGUF file (first part if split)")
+    ap.add_argument("--imatrix", help="expert usage profile (llama-imatrix GGUF output)")
+    ap.add_argument("--ctx", type=int, default=8192)
+    ap.add_argument("--kv", choices=sorted(KV_TYPES), default="f16")
+    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--server", help="path to llama-server (default: $LLAMA_SERVER or PATH)")
+    ap.add_argument("--ram-gb", type=float, help="override usable RAM")
+    ap.add_argument("--vram-gb", type=float, help="override VRAM")
+    ap.add_argument("--pin", choices=("none", "dense", "hot"), default="none",
+                    help="residency manager: lock the dense weights (every token reads them), or dense + "
+                         "hot experts (needs --imatrix). Default none: the page cache decides")
+    ap.add_argument("--soft-pin", action="store_true", help="keep pages warm instead of mlock")
+    ap.add_argument("--measure-disk", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("extra", nargs="*", help="extra llama-server flags (after --)")
+    a = ap.parse_args(argv)
+
+    g = read_gguf(a.model)
+    m = probe(a.model if a.measure_disk else None)
+    hot = load_imatrix(a.imatrix) if a.imatrix else None
+    if a.pin == "hot" and hot is None:
+        ap.error("--pin hot needs --imatrix")
+    p = plan(g, m, hot, a.ctx, a.kv, a.ram_gb, a.vram_gb, pin=a.pin)
+    server = find_server(a.server)
+    cmd = [server or "llama-server"] + p.flags + ["--host", a.host, "--port", str(a.port)] + a.extra
+    pin = p.mode == "streaming" and p.pin_gb > 0
+    pin_cmd = [sys.executable, "-m", "localgiant.residency", "pin", a.model, "--ram-gb", f"{p.pin_gb + 0.005:.3f}"]
+    if a.pin == "hot":
+        pin_cmd += ["--imatrix", a.imatrix]
+    if a.soft_pin:
+        pin_cmd.append("--soft")
+
+    print(json.dumps({k: v for k, v in p.to_dict().items() if k != "flags"}, indent=2))
+    if pin:
+        print("pin:   " + " ".join(shlex.quote(x) for x in pin_cmd))
+    print("serve: " + " ".join(shlex.quote(x) for x in cmd))
+    if a.dry_run:
+        return 0
+    if server is None:
+        print("llama-server not found: build llama.cpp (scripts/localgiant/install.sh) or pass --server",
+              file=sys.stderr)
+        return 2
+
+    procs: list[subprocess.Popen] = []
+    try:
+        if pin:
+            pinner = subprocess.Popen(pin_cmd, stdout=subprocess.PIPE, text=True, cwd=HERE)
+            procs.append(pinner)
+            line = pinner.stdout.readline()
+            print("pinned: " + line.strip(), flush=True)
+        srv = subprocess.Popen(cmd)
+        procs.append(srv)
+        stop = {"flag": False}
+
+        def _stop(*_):
+            stop["flag"] = True
+
+        signal.signal(signal.SIGTERM, _stop)
+        signal.signal(signal.SIGINT, _stop)
+        while not stop["flag"] and srv.poll() is None:
+            time.sleep(0.5)
+        return srv.returncode or 0
+    finally:
+        for pr in reversed(procs):
+            if pr.poll() is None:
+                pr.send_signal(signal.SIGTERM)
+                try:
+                    pr.wait(20)
+                except subprocess.TimeoutExpired:
+                    pr.kill()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
