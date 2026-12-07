@@ -42,8 +42,10 @@ CATALOG: list[Entry] = [
           "21B, 3.6B active. Fits most machines entirely in RAM."),
     Entry("qwen3.6-35b-iq2", "unsloth/Qwen3.6-35B-A3B-GGUF", ("Qwen3.6-35B-A3B-UD-IQ2_M.gguf",),
           "35B, 3B active, 2-bit: for 8 GB machines that want it all in RAM (lower quality)."),
-    Entry("qwen3.6-35b", "unsloth/Qwen3.6-35B-A3B-GGUF", ("Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",),
-          "35B, 3B active, 4-bit. Measured here: 4.0 tok/s with only 8 GB RAM (streaming)."),
+    Entry("qwen3.6-35b", "ggml-org/Qwen3.6-35B-A3B-GGUF", ("Qwen3.6-35B-A3B-Q4_K_M.gguf",),
+          "35B, 3B active, 4-bit: the file all LocalGiant measurements use (3.8-4.0 tok/s with 8 GB RAM)."),
+    Entry("qwen3.6-35b-mtp-head", "ggml-org/Qwen3.6-35B-A3B-GGUF", ("mtp-Qwen3.6-35B-A3B-Q4_0.gguf",),
+          "MTP head for `serve --mtp` (not a model by itself; skipped by pick)."),
     Entry("gpt-oss-120b", "ggml-org/gpt-oss-120b-GGUF", ("gpt-oss-120b-MXFP4.gguf",),
           "117B, 5.1B active."),
     Entry("qwen3.5-122b", "unsloth/Qwen3.5-122B-A10B-GGUF", ("Qwen3.5-122B-A10B-UD-IQ3_XXS.gguf",),
@@ -179,7 +181,7 @@ def pick_main(argv: list[str]) -> int:
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     m = probe(None)
-    entries = list(CATALOG)
+    entries = [e for e in CATALOG if not e.id.endswith("-head")]
     for x in a.extra:
         repo, files = x.split(":", 1)
         entries.append(Entry(files.split(",")[0], repo, tuple(files.split(","))))
@@ -194,7 +196,7 @@ def pick_main(argv: list[str]) -> int:
         return 0
     ram = a.ram_gb or m.usable_ram_gb
     print(f"machine: {ram:.1f} GB usable RAM, {a.vram_gb if a.vram_gb is not None else m.vram_gb:.1f} GB VRAM, "
-          f"{free:.0f} GB free in {a.dir}  (speeds are conservative estimates)\n")
+          f"{free:.0f} GB free in {a.dir}  (estimated speeds: measured runs landed within -20%..+65% of them)\n")
     print(f"{'model':22} {'size':>8} {'mode':>10} {'tok/s':>6} {'disk/token':>11}  verdict")
     for r in rows:
         if "error" in r:

@@ -1,0 +1,140 @@
+{
+  "identical_text_across_arms": false,
+  "results": [
+    {
+      "arm": "base",
+      "ram_gb": 14.0,
+      "load_s": 9.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 7.37,
+          "prompt_tok_s": 24.59,
+          "prompt_tokens": 30,
+          "prompt_s": 1.22,
+          "prefill_disk_gb": 0.0,
+          "tokens": 128,
+          "decode_disk_gb": 0.0,
+          "text": "تعمل نماذج \"خليط الخبراء\" (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية للأسباب التالية:\n\n1. **الكفاءة الحسابية**: بدلاً من تشغيل النموذج بأكمله لكل مدخل، يتم تفعيل جزء صغير فقط من \"الخبراء\" (أجزاء من النموذج) المناسبين للمهمة، مما يقلل استهلاك الطاقة والوقت.\n2. **التوزيع الديناميكي**: يتم توجيه كل مدخل إلى خبير متخصص بدلاً من معالجة البيانات عبر جميع الطبقات، مما يقلل الحمل على المعالج.\n3. **التخزين الفعال**: يمكن تخزين"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 7.9,
+          "prompt_tok_s": 23.99,
+          "prompt_tokens": 24,
+          "prompt_s": 1.0,
+          "prefill_disk_gb": 0.0,
+          "tokens": 92,
+          "decode_disk_gb": 0.0,
+          "text": "When two keys hash to the same index, the hash map employs a collision resolution strategy such as chaining or open addressing. In chaining, each bucket contains a linked list or similar structure that stores multiple key-value pairs sharing that index. Alternatively, open addressing resolves conflicts by probing for the next available slot within the array until an empty position is found. This mechanism ensures that all entries remain accessible despite hash value overlaps, maintaining the data structure's integrity and performance."
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 7.25,
+          "prompt_tok_s": 28.92,
+          "prompt_tokens": 31,
+          "prompt_s": 1.07,
+          "prefill_disk_gb": 0.0,
+          "tokens": 128,
+          "decode_disk_gb": 0.0,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Compute the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1) + F(n-2) for n >= 2\n\n    Args:\n        n: A non-negative integer representing the index in the Fibonacci sequence.\n\n    Returns:\n        The n-th Fibonacci number.\n\n    Raises:\n        ValueError: If n is negative.\n    \"\"\"\n    if n <"
+        }
+      ],
+      "decode_tok_s_mean": 7.51,
+      "decode_disk_gb_per_token": 0.0,
+      "prefill_disk_gb_mean": 0.0,
+      "prompt_s_mean": 1.1,
+      "cgroup_peak_gb": 12.32
+    },
+    {
+      "arm": "base@spec=draft-mtp@md=models/mtp-Qwen3.6-35B-A3B-Q4_0.gguf",
+      "ram_gb": 14.0,
+      "load_s": 8.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 7.07,
+          "prompt_tok_s": 26.0,
+          "prompt_tokens": 30,
+          "prompt_s": 1.15,
+          "prefill_disk_gb": 0.0,
+          "tokens": 128,
+          "decode_disk_gb": 0.0,
+          "text": "تعمل نماذج \"خليط الخبراء\" (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية للأسباب التالية:\n\n1. **التفعيل الجزئي للنموذج**: بدلاً من تشغيل جميع أجزاء النموذج لكل مدخل، يتم تفعيل \"خبراء\" مختصين فقط، مما يقلل عدد العمليات الحسابية المطلوبة.\n2. **كفاءة الموارد**: يتم توزيع العمل على وحدات معالجة متخصصة، مما يقلل استهلاك الذاكرة ووقت المعالجة.\n3. **التكيف مع البيانات**: كل \"خبير\" يتخصص في جزء معين من البيانات، مما يجعل المعالجة أسرع وأكثر د"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 6.91,
+          "prompt_tok_s": 21.72,
+          "prompt_tokens": 24,
+          "prompt_s": 1.1,
+          "prefill_disk_gb": 0.0,
+          "tokens": 88,
+          "decode_disk_gb": 0.0,
+          "text": "When two keys hash to the same index, the hash map employs a collision resolution strategy such as chaining or open addressing. In chaining, each bucket contains a linked list or similar structure that stores multiple key-value pairs sharing that index. Alternatively, open addressing resolves conflicts by probing for the next available slot within the hash table array itself. This mechanism ensures that all entries remain accessible despite hash collisions, maintaining the data structure's integrity and performance."
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 10.65,
+          "prompt_tok_s": 26.81,
+          "prompt_tokens": 31,
+          "prompt_s": 1.16,
+          "prefill_disk_gb": 0.0,
+          "tokens": 128,
+          "decode_disk_gb": 0.0,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Compute the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1) + F(n-2) for n >= 2\n\n    Args:\n        n: A non-negative integer representing the index in the Fibonacci sequence.\n\n    Returns:\n        The n-th Fibonacci number.\n\n    Raises:\n        ValueError: If n is negative.\n    \"\"\"\n    if n <"
+        }
+      ],
+      "decode_tok_s_mean": 8.21,
+      "decode_disk_gb_per_token": 0.0,
+      "prefill_disk_gb_mean": 0.0,
+      "prompt_s_mean": 1.14,
+      "cgroup_peak_gb": 13.58
+    },
+    {
+      "arm": "base@spec=ngram-mod",
+      "ram_gb": 14.0,
+      "load_s": 6.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 6.97,
+          "prompt_tok_s": 26.15,
+          "prompt_tokens": 30,
+          "prompt_s": 1.15,
+          "prefill_disk_gb": 0.0,
+          "tokens": 128,
+          "decode_disk_gb": 0.0,
+          "text": "تعمل نماذج \"خليط الخبراء\" (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية للأسباب التالية:\n\n1. **الكفاءة الحسابية**: بدلاً من تشغيل النموذج بأكمله لكل مدخل، يتم تفعيل جزء صغير فقط من \"الخبراء\" (أجزاء من النموذج) المناسبين للمهمة، مما يقلل استهلاك الطاقة والوقت.\n2. **التوزيع الديناميكي**: يتم توجيه كل مدخل إلى خبير متخصص بدلاً من معالجة البيانات عبر جميع الطبقات، مما يقلل الحمل على المعالج.\n3. **التخزين الفعال**: يمكن تخزين"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 6.7,
+          "prompt_tok_s": 22.2,
+          "prompt_tokens": 24,
+          "prompt_s": 1.08,
+          "prefill_disk_gb": 0.0,
+          "tokens": 92,
+          "decode_disk_gb": 0.0,
+          "text": "When two keys hash to the same index, the hash map employs a collision resolution strategy such as chaining or open addressing. In chaining, each bucket contains a linked list or similar structure that stores multiple key-value pairs sharing that index. Alternatively, open addressing resolves conflicts by probing for the next available slot within the array until an empty position is found. This mechanism ensures that all entries remain accessible despite hash value overlaps, maintaining the data structure's integrity and performance."
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 7.22,
+          "prompt_tok_s": 25.71,
+          "prompt_tokens": 31,
+          "prompt_s": 1.21,
+          "prefill_disk_gb": 0.0,
+          "tokens": 128,
+          "decode_disk_gb": 0.0,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Compute the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1) + F(n-2) for n >= 2\n\n    Args:\n        n: A non-negative integer representing the index in the Fibonacci sequence.\n\n    Returns:\n        The n-th Fibonacci number.\n\n    Raises:\n        ValueError: If n is negative.\n    \"\"\"\n    if n <"
+        }
+      ],
+      "decode_tok_s_mean": 6.96,
+      "decode_disk_gb_per_token": 0.0,
+      "prefill_disk_gb_mean": 0.0,
+      "prompt_s_mean": 1.15,
+      "cgroup_peak_gb": 12.33
+    }
+  ]
+}

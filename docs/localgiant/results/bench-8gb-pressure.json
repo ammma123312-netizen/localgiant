@@ -1,0 +1,109 @@
+{
+  "identical_text_across_arms": true,
+  "results": [
+    {
+      "arm": "base@ra32",
+      "ram_gb": 8.0,
+      "load_s": 14.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 4.55,
+          "prompt_tok_s": 6.91,
+          "prompt_tokens": 30,
+          "prompt_s": 4.34,
+          "prefill_disk_gb": 4.72,
+          "tokens": 64,
+          "decode_disk_gb": 6.32,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 4.88,
+          "prompt_tok_s": 4.77,
+          "prompt_tokens": 24,
+          "prompt_s": 5.03,
+          "prefill_disk_gb": 5.1,
+          "tokens": 64,
+          "decode_disk_gb": 5.42,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.7,
+          "prompt_tok_s": 5.21,
+          "prompt_tokens": 31,
+          "prompt_s": 5.95,
+          "prefill_disk_gb": 6.48,
+          "tokens": 64,
+          "decode_disk_gb": 9.78,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1)"
+        }
+      ],
+      "decode_tok_s_mean": 4.38,
+      "decode_disk_gb_per_token": 0.1121,
+      "prefill_disk_gb_mean": 5.43,
+      "prompt_s_mean": 5.11,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "pin-dense@ra32",
+      "ram_gb": 8.0,
+      "pin": {
+        "budget_gb": 2.14,
+        "pinned_gb": 2.14,
+        "dense_gb": 2.13,
+        "experts_gb": 0.01,
+        "experts_pinned": "5/10240",
+        "expected_expert_hit": 0.0,
+        "notes": [],
+        "locked_gb": 2.14,
+        "lock_failed_gb": 0.0,
+        "mode": "mlock",
+        "seconds": 1.6,
+        "pid": 4598
+      },
+      "load_s": 15.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 3.45,
+          "prompt_tok_s": 6.87,
+          "prompt_tokens": 30,
+          "prompt_s": 4.37,
+          "prefill_disk_gb": 4.72,
+          "tokens": 64,
+          "decode_disk_gb": 6.41,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 4.61,
+          "prompt_tok_s": 4.53,
+          "prompt_tokens": 24,
+          "prompt_s": 5.3,
+          "prefill_disk_gb": 5.0,
+          "tokens": 64,
+          "decode_disk_gb": 5.55,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.84,
+          "prompt_tok_s": 5.32,
+          "prompt_tokens": 31,
+          "prompt_s": 5.83,
+          "prefill_disk_gb": 5.84,
+          "tokens": 64,
+          "decode_disk_gb": 9.49,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1)"
+        }
+      ],
+      "decode_tok_s_mean": 3.97,
+      "decode_disk_gb_per_token": 0.1117,
+      "prefill_disk_gb_mean": 5.19,
+      "prompt_s_mean": 5.17,
+      "cgroup_peak_gb": 8.0
+    }
+  ]
+}

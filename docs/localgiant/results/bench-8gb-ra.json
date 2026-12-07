@@ -1,0 +1,244 @@
+{
+  "identical_text_across_arms": true,
+  "results": [
+    {
+      "arm": "base@ra64",
+      "ram_gb": 8.0,
+      "load_s": 13.1,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 4.2,
+          "prompt_tok_s": 6.02,
+          "prompt_tokens": 30,
+          "prompt_s": 4.98,
+          "prefill_disk_gb": 4.84,
+          "tokens": 64,
+          "decode_disk_gb": 7.68,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 2.51,
+          "prompt_tok_s": 4.2,
+          "prompt_tokens": 24,
+          "prompt_s": 5.71,
+          "prefill_disk_gb": 4.51,
+          "tokens": 64,
+          "decode_disk_gb": 6.9,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.05,
+          "prompt_tok_s": 4.43,
+          "prompt_tokens": 31,
+          "prompt_s": 7.0,
+          "prefill_disk_gb": 5.5,
+          "tokens": 64,
+          "decode_disk_gb": 11.52,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1)"
+        }
+      ],
+      "decode_tok_s_mean": 3.25,
+      "decode_disk_gb_per_token": 0.1359,
+      "prefill_disk_gb_mean": 4.95,
+      "prompt_s_mean": 5.9,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "base@ra32",
+      "ram_gb": 8.0,
+      "load_s": 13.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 4.32,
+          "prompt_tok_s": 7.53,
+          "prompt_tokens": 30,
+          "prompt_s": 3.98,
+          "prefill_disk_gb": 3.93,
+          "tokens": 64,
+          "decode_disk_gb": 6.34,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 4.25,
+          "prompt_tok_s": 4.85,
+          "prompt_tokens": 24,
+          "prompt_s": 4.95,
+          "prefill_disk_gb": 4.25,
+          "tokens": 64,
+          "decode_disk_gb": 5.56,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.35,
+          "prompt_tok_s": 4.26,
+          "prompt_tokens": 31,
+          "prompt_s": 7.27,
+          "prefill_disk_gb": 5.52,
+          "tokens": 64,
+          "decode_disk_gb": 9.86,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1)"
+        }
+      ],
+      "decode_tok_s_mean": 3.97,
+      "decode_disk_gb_per_token": 0.1133,
+      "prefill_disk_gb_mean": 4.57,
+      "prompt_s_mean": 5.4,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "base@ra16",
+      "ram_gb": 8.0,
+      "load_s": 21.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 3.94,
+          "prompt_tok_s": 3.95,
+          "prompt_tokens": 30,
+          "prompt_s": 7.59,
+          "prefill_disk_gb": 4.21,
+          "tokens": 64,
+          "decode_disk_gb": 5.51,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 4.16,
+          "prompt_tok_s": 4.05,
+          "prompt_tokens": 24,
+          "prompt_s": 5.92,
+          "prefill_disk_gb": 3.82,
+          "tokens": 64,
+          "decode_disk_gb": 5.33,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.4,
+          "prompt_tok_s": 4.26,
+          "prompt_tokens": 31,
+          "prompt_s": 7.28,
+          "prefill_disk_gb": 5.65,
+          "tokens": 64,
+          "decode_disk_gb": 9.06,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1)"
+        }
+      ],
+      "decode_tok_s_mean": 3.83,
+      "decode_disk_gb_per_token": 0.1036,
+      "prefill_disk_gb_mean": 4.56,
+      "prompt_s_mean": 6.93,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "base",
+      "ram_gb": 8.0,
+      "load_s": 9.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 3.61,
+          "prompt_tok_s": 5.93,
+          "prompt_tokens": 30,
+          "prompt_s": 5.06,
+          "prefill_disk_gb": 5.59,
+          "tokens": 64,
+          "decode_disk_gb": 10.84,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 4.04,
+          "prompt_tok_s": 4.25,
+          "prompt_tokens": 24,
+          "prompt_s": 5.65,
+          "prefill_disk_gb": 6.94,
+          "tokens": 64,
+          "decode_disk_gb": 10.12,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.33,
+          "prompt_tok_s": 5.23,
+          "prompt_tokens": 31,
+          "prompt_s": 5.93,
+          "prefill_disk_gb": 6.93,
+          "tokens": 64,
+          "decode_disk_gb": 16.1,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1)"
+        }
+      ],
+      "decode_tok_s_mean": 3.66,
+      "decode_disk_gb_per_token": 0.193,
+      "prefill_disk_gb_mean": 6.49,
+      "prompt_s_mean": 5.55,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "pin@ra32",
+      "ram_gb": 8.0,
+      "pin": {
+        "budget_gb": 5.0,
+        "pinned_gb": 5.0,
+        "dense_gb": 2.13,
+        "experts_gb": 2.87,
+        "experts_pinned": "1624/10240",
+        "expected_expert_hit": 0.367,
+        "notes": [],
+        "locked_gb": 5.02,
+        "lock_failed_gb": 0.0,
+        "mode": "mlock",
+        "seconds": 2.9,
+        "pid": 3739
+      },
+      "load_s": 12.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 3.97,
+          "prompt_tok_s": 6.24,
+          "prompt_tokens": 30,
+          "prompt_s": 4.81,
+          "prefill_disk_gb": 3.84,
+          "tokens": 64,
+          "decode_disk_gb": 7.62,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 3.98,
+          "prompt_tok_s": 5.27,
+          "prompt_tokens": 24,
+          "prompt_s": 4.55,
+          "prefill_disk_gb": 3.89,
+          "tokens": 64,
+          "decode_disk_gb": 7.19,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 2.86,
+          "prompt_tok_s": 5.71,
+          "prompt_tokens": 31,
+          "prompt_s": 5.43,
+          "prefill_disk_gb": 4.68,
+          "tokens": 64,
+          "decode_disk_gb": 13.77,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1)"
+        }
+      ],
+      "decode_tok_s_mean": 3.6,
+      "decode_disk_gb_per_token": 0.1489,
+      "prefill_disk_gb_mean": 4.14,
+      "prompt_s_mean": 4.93,
+      "cgroup_peak_gb": 8.0
+    }
+  ]
+}

@@ -35,6 +35,7 @@ User-facing docs are in Arabic (with an English summary); code, comments and the
 | `localgiant/estimate.py` | coarse estimates for models not described by a GGUF header |
 | `localgiant/router/` | optional LiteLLM endpoint (lg-big / lg-fast / lg-auto) |
 | `docs/localgiant/` | RESEARCH.md (papers, projects), REPORT.md (every measurement), HISTORY-ASA.md |
+| `docs/localgiant/results/` | the bench JSON behind every number in REPORT.md (rule 3) |
 
 ## Commands
 ```bash

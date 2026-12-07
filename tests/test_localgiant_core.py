@@ -400,3 +400,19 @@ def test_bench_arm_options_and_log_names():
     assert "/" not in ln and ln.endswith("md=mtp.gguf")
     with pytest.raises(ValueError):
         parse_arm("base@nonsense")
+
+
+def test_serve_mtp_is_opt_in_and_adds_draft_flags(moe, capsys):
+    from localgiant.serve import main as serve
+    args = [moe, "--ram-gb", "16", "--vram-gb", "0", "--readahead-shim", "off", "--dry-run"]
+    assert serve(args) == 0
+    assert "draft-mtp" not in capsys.readouterr().out          # lossless default: no speculation
+    assert serve(args + ["--mtp", "head.gguf"]) == 0
+    line = [x for x in capsys.readouterr().out.splitlines() if x.startswith("serve:")][0]
+    assert "--spec-type draft-mtp -md head.gguf" in line
+
+
+def test_mtp_head_is_in_catalog_for_pull():
+    from localgiant.models import CATALOG
+    heads = [e for e in CATALOG if e.id.endswith("-head")]
+    assert heads and all("mtp" in e.files[0] for e in heads)

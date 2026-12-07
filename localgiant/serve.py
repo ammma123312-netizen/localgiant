@@ -72,6 +72,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="LD_PRELOAD lg_readahead.so so llama.cpp does not double the model file's "
                          "read-ahead (no root needed; auto = when streaming and the drive's read-ahead "
                          "was not lowered with `localgiant tune`)")
+    ap.add_argument("--mtp", metavar="HEAD.gguf",
+                    help="speculative decoding with the model's MTP head (opt-in). Measured with the model in "
+                         "RAM: +47%% on code, -4..-13%% on prose; streaming from disk: -19%%. Same quality, but "
+                         "batched verification can change the exact text")
     ap.add_argument("--measure-disk", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("extra", nargs="*", help="extra llama-server flags (after --)")
@@ -84,7 +88,13 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--pin hot needs --imatrix")
     p = plan(g, m, hot, a.ctx, a.kv, a.ram_gb, a.vram_gb, pin=a.pin)
     server = find_server(a.server)
-    cmd = [server or "llama-server"] + p.flags + ["--host", a.host, "--port", str(a.port)] + a.extra
+    spec = []
+    if a.mtp:
+        spec = ["--spec-type", "draft-mtp", "-md", a.mtp]
+        if p.mode == "streaming":
+            print("warning: --mtp while streaming from disk was 19% slower in our measurement "
+                  "(verification reads extra experts); it pays off when the model fits in RAM", file=sys.stderr)
+    cmd = [server or "llama-server"] + p.flags + spec + ["--host", a.host, "--port", str(a.port)] + a.extra
     pin = p.mode == "streaming" and p.pin_gb > 0
     pin_cmd = [sys.executable, "-m", "localgiant.residency", "pin", a.model, "--ram-gb", f"{p.pin_gb + 0.005:.3f}"]
     if a.pin == "hot":

@@ -46,8 +46,8 @@ python -m localgiant pick                      # يرتّب النماذج لج�
 python -m localgiant pull qwen3.6-35b          # ينزّل إلى ~/models مع الاستئناف إن انقطع
 
 # 3) شغّله
-python -m localgiant serve ~/models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf   # http://127.0.0.1:8080/v1
-sudo python -m localgiant tune ~/models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf --apply   # اختياري، root: +5% أخرى
+python -m localgiant serve ~/models/Qwen3.6-35B-A3B-Q4_K_M.gguf   # http://127.0.0.1:8080/v1
+sudo python -m localgiant tune ~/models/Qwen3.6-35B-A3B-Q4_K_M.gguf --apply   # اختياري، root: +5% أخرى
 ```
 افتح http://127.0.0.1:8080 للمحادثة من المتصفح (واجهة llama-server)، أو استعمل أي عميل متوافق مع OpenAI.
 
@@ -61,6 +61,7 @@ sudo python -m localgiant tune ~/models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf --apply  
 | `pull` | ينزّل نموذجاً من الكتالوج أو أي ملف GGUF من Hugging Face، مع الاستئناف والتحقق من الحجم |
 | `plan` | يقرأ الملف ويقيس الجهاز، ثم يوزّع البايتات ويقدّر السرعة ويطبع أمر llama.cpp |
 | `serve` | `plan` ثم تشغيل الخادم، مع مكتبة القراءة المسبقة تلقائياً (`--dry-run` للطباعة فقط، `--pin dense/hot` للقفل الاختياري) |
+| `serve --mtp` | اختياري: فك ترميز تخميني برأس MTP (`pull qwen3.6-35b-mtp-head`). +47% في الكود حين يتسع النموذج للذاكرة، ولا يفيد في النثر أو مع البث من القرص |
 | `tune` | يعرض أو يضبط القراءة المسبقة للقرص الذي يحمل النموذج |
 | `inspect` | حجم الجزء الكثيف والخبراء وذاكرة السياق لكل رمز |
 | `hotness` | توزيع استعمال الخبراء من ملف imatrix |
@@ -87,6 +88,7 @@ sudo python -m localgiant tune ~/models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf --apply  
 - معالجة الطلب الطويل تلمس معظم الخبراء، فأول رد بعد طلب طويل يأخذ ثواني إضافية حين يكون النموذج أكبر من الذاكرة.
 - **«النص متطابق» يخص توزيعاً ثابتاً.** نقل خبراء بين المعالج وبطاقة الرسوميات قد يغيّر النص قليلاً في llama.cpp لاختلاف
   التقريب الحسابي (ورقة IsoMoE). الجودة لا تنخفض، لكن النص قد لا يطابق التشغيل على المعالج وحده بتاً ببت.
+- **التخمين (`--mtp`) يغيّر النص حرفياً** في llama.cpp ويبطئ مع البث من القرص، لذلك ليس افتراضياً.
 - طُوّر واختُبر على Linux. `tune` يحتاج صلاحية root. على macOS وWindows يعمل `plan` و`inspect` و`estimate`، وبقية الأوامر لم تُختبر هناك.
 
 </div>

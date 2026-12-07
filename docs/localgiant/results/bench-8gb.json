@@ -1,0 +1,135 @@
+{
+  "identical_text_across_arms": true,
+  "results": [
+    {
+      "arm": "base",
+      "ram_gb": 8.0,
+      "load_s": 10.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 4.03,
+          "prompt_tok_s": 6.69,
+          "tokens": 96,
+          "disk_read_gb": 20.5,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء\" (وحدات فرعية في النموذج)، بل يتم اختيار عدد صغير منهم فقط بناءً على المدخلات. هذا يقلل بشكل كبير من عدد العمليات"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 3.9,
+          "prompt_tok_s": 4.09,
+          "tokens": 96,
+          "disk_read_gb": 21.58,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods like linear probing or double hashing. The choice of strategy depends on factors such as load factor, memory usage, and performance requirements for insertions and lookups."
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 2.77,
+          "prompt_tok_s": 4.09,
+          "tokens": 96,
+          "disk_read_gb": 33.04,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1) + F(n-2) for n >= 2\n\n    Args:\n        n: A non-negative integer representing the position in the Fibonacci sequence.\n\n"
+        }
+      ],
+      "decode_tok_s_mean": 3.57,
+      "disk_gb_per_token": 0.2608,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "pin-dense",
+      "ram_gb": 8.0,
+      "pin": {
+        "budget_gb": 2.14,
+        "pinned_gb": 2.14,
+        "dense_gb": 2.13,
+        "experts_gb": 0.01,
+        "experts_pinned": "5/10240",
+        "expected_expert_hit": 0.0,
+        "notes": [],
+        "locked_gb": 2.14,
+        "lock_failed_gb": 0.0,
+        "mode": "mlock",
+        "seconds": 1.0,
+        "pid": 2773
+      },
+      "load_s": 9.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 3.44,
+          "prompt_tok_s": 6.22,
+          "tokens": 96,
+          "disk_read_gb": 20.51,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء\" (وحدات فرعية في النموذج)، بل يتم اختيار عدد صغير منهم فقط بناءً على المدخلات. هذا يقلل بشكل كبير من عدد العمليات"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 3.11,
+          "prompt_tok_s": 3.14,
+          "tokens": 96,
+          "disk_read_gb": 20.8,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods like linear probing or double hashing. The choice of strategy depends on factors such as load factor, memory usage, and performance requirements for insertions and lookups."
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.12,
+          "prompt_tok_s": 4.79,
+          "tokens": 96,
+          "disk_read_gb": 31.52,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1) + F(n-2) for n >= 2\n\n    Args:\n        n: A non-negative integer representing the position in the Fibonacci sequence.\n\n"
+        }
+      ],
+      "decode_tok_s_mean": 3.22,
+      "disk_gb_per_token": 0.2529,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "pin",
+      "ram_gb": 8.0,
+      "pin": {
+        "budget_gb": 5.0,
+        "pinned_gb": 5.0,
+        "dense_gb": 2.13,
+        "experts_gb": 2.87,
+        "experts_pinned": "1624/10240",
+        "expected_expert_hit": 0.367,
+        "notes": [],
+        "locked_gb": 5.02,
+        "lock_failed_gb": 0.0,
+        "mode": "mlock",
+        "seconds": 2.2,
+        "pid": 2903
+      },
+      "load_s": 8.0,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 4.32,
+          "prompt_tok_s": 7.45,
+          "tokens": 96,
+          "disk_read_gb": 20.48,
+          "text": "تعمل نماذج خليط الخبراء (Mixture of Experts - MoE) بسرعة على الحواسيب الشخصية (أو بشكل عام بكفاءة عالية) للأسباب التالية:\n\n1. **التفعيل الجزئي (Sparse Activation)**:  \n   في كل خطوة من خطوات المعالجة، لا يتم تفعيل جميع \"الخبراء\" (وحدات فرعية في النموذج)، بل يتم اختيار عدد صغير منهم فقط بناءً على المدخلات. هذا يقلل بشكل كبير من عدد العمليات"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 3.79,
+          "prompt_tok_s": 4.74,
+          "tokens": 96,
+          "disk_read_gb": 23.29,
+          "text": "When two different keys produce the same hash index, the hash map employs a collision resolution strategy to store both entries. One common approach is chaining, where each bucket contains a linked list or tree of entries that share the same index. Alternatively, open addressing resolves collisions by probing for the next available slot in the array using methods like linear probing or double hashing. The choice of strategy depends on factors such as load factor, memory usage, and performance requirements for insertions and lookups."
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 2.63,
+          "prompt_tok_s": 5.48,
+          "tokens": 96,
+          "disk_read_gb": 38.65,
+          "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Return the n-th Fibonacci number iteratively.\n\n    The Fibonacci sequence is defined as:\n        F(0) = 0\n        F(1) = 1\n        F(n) = F(n-1) + F(n-2) for n >= 2\n\n    Args:\n        n: A non-negative integer representing the position in the Fibonacci sequence.\n\n"
+        }
+      ],
+      "decode_tok_s_mean": 3.58,
+      "disk_gb_per_token": 0.2862,
+      "cgroup_peak_gb": 8.0
+    }
+  ]
+}
