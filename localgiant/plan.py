@@ -80,23 +80,36 @@ def lru_hit(cache_gb: float, expert_gb: float) -> float:
     return min(1.0, share ** LRU_EXPONENT) if share < 1 else 1.0
 
 
+def experts_flags(g: GGUF, n: int) -> list[str]:
+    """llama.cpp flags that route each token to ``n`` experts (LOSSY: not the trained count)."""
+    arch = g.metadata.get("general.architecture", "llama")
+    return ["--override-kv", f"{arch}.expert_used_count=int:{int(n)}"]
+
+
 def plan(g: GGUF, m: Machine, hot: Hotness | None = None, ctx: int = 8192, kv_type: str = "f16",
          ram_gb: float | None = None, vram_gb: float | None = None, gpu_bw_gbs: float = 300.0,
-         threads: int | None = None, pin: str = "none") -> Placement:
+         threads: int | None = None, pin: str = "none", experts: int | None = None,
+         disk_gbs: float | None = None) -> Placement:
     """pin: "none" (kernel page cache decides), "dense" (lock the tensors every token reads),
-    "hot" (dense + most frequently routed experts, needs ``hot``)."""
+    "hot" (dense + most frequently routed experts, needs ``hot``).
+    experts: LOSSY opt-in, route each token to this many experts instead of the model's own count.
+    disk_gbs: storage read speed to assume (GB/s) when it was not measured, e.g. to size a new SSD."""
     notes: list[str] = []
     ram = m.usable_ram_gb if ram_gb is None else ram_gb
     vram = m.vram_gb if vram_gb is None else vram_gb
     mem_bw = (m.mem_bw_gbs or 20.0) * CPU_BW_EFFICIENCY
-    disk_bw = m.disk_fault_gbs or 1.0
-    if m.disk_fault_gbs is None:
+    disk_bw = disk_gbs or m.disk_fault_gbs or 1.0
+    if disk_gbs is None and m.disk_fault_gbs is None:
         notes.append("storage speed not measured (pass --measure-disk); assuming 1 GB/s for expert misses")
 
     bpt = g.bytes_per_token()
     dense_gb = bpt["dense"] / GB
     layers = g.moe_layers()
     k = max(1, g.n_expert_used)
+    if experts and experts != k:
+        notes.append(f"LOSSY: {experts} experts per token instead of the model's {k} "
+                     "(changes the output; see docs/localgiant/REPORT.md)")
+        k = max(1, experts)
     layer_expert_gb = {l: g.expert_bytes(l) * g.n_expert / GB for l in layers}
     kv_gb = g.kv_bytes_per_token(KV_TYPES[kv_type]) * ctx / GB
     weights_gb = g.total_bytes / GB
@@ -125,9 +138,10 @@ def plan(g: GGUF, m: Machine, hot: Hotness | None = None, ctx: int = 8192, kv_ty
     cpu_kv = 0.0 if gpu_dense else kv_gb
     ram_cache = max(0.0, ram - OS_RESERVE_GB - ENGINE_BUFFERS_GB - cpu_kv)
     cpu_expert_gb = sum(layer_expert_gb[l] for l in cpu_layers)
-    emb = next((t.nbytes / GB for t in g.tensors if t.kind == "embedding"), 0.0)
+    emb = sum(t.nbytes for t in g.tensors if t.kind == "embedding") / GB
     ram_needed = (0.0 if gpu_dense else dense_gb) + cpu_expert_gb + emb
 
+    dense_miss = 0.0
     if ram_needed <= ram_cache:
         mode = "gpu" if gpu_dense else "in-ram"
         hit_pinned = hit_total = 1.0
@@ -135,7 +149,8 @@ def plan(g: GGUF, m: Machine, hot: Hotness | None = None, ctx: int = 8192, kv_ty
     else:
         mode = "streaming"
         dense_ram = 0.0 if gpu_dense else dense_gb
-        cache_for_experts = max(0.0, ram_cache - dense_ram - emb)
+        # lookup tables only keep their hot rows resident; reserve at most 0.5 GB for them
+        cache_for_experts = max(0.0, ram_cache - dense_ram - min(emb, 0.5))
         hit_lru = lru_hit(cache_for_experts, cpu_expert_gb)
         pin_gb, hit_pinned, hit_total = 0.0, 0.0, hit_lru
         if pin in ("dense", "hot"):
@@ -146,14 +161,16 @@ def plan(g: GGUF, m: Machine, hot: Hotness | None = None, ctx: int = 8192, kv_ty
                 sel = select(sub, None, int(sel.dense_bytes) + 1)
             pin_gb = sel.chosen_bytes / GB
             hit_pinned = sel.expected_expert_hit if pin == "hot" else 0.0
-            rest_cache = max(0.0, ram_cache - pin_gb - (0.0 if gpu_dense else emb))
+            rest_cache = max(0.0, ram_cache - pin_gb - (0.0 if gpu_dense else min(emb, 0.5)))
             rest_experts = max(1e-9, cpu_expert_gb - sel.expert_bytes / GB)
             hit_total = hit_pinned + (1 - hit_pinned) * lru_hit(rest_cache, rest_experts)
             if pin == "hot":
                 notes.append("pin=hot: measured no faster than the plain page cache in steady state "
                              "(docs/localgiant/REPORT.md); use it for a known, narrow workload")
         if not gpu_dense and dense_gb > ram_cache:
-            notes.append("dense weights do not fit in RAM: every token will read some of them from disk")
+            dense_miss = dense_gb - ram_cache
+            notes.append(f"dense weights ({dense_gb:.1f} GB) do not fit in RAM: every token reads at least "
+                         f"{dense_miss:.1f} GB of them from disk; a GPU or more RAM helps most here")
 
     # ---- per-token time ----------------------------------------------------------------------
     exp_gpu = sum(g.expert_bytes(l) * k for l in gpu_layers) / GB
@@ -161,7 +178,7 @@ def plan(g: GGUF, m: Machine, hot: Hotness | None = None, ctx: int = 8192, kv_ty
     t_dense = dense_gb / (gpu_bw_gbs if gpu_dense else mem_bw)
     t_exp_gpu = exp_gpu / gpu_bw_gbs
     t_exp_ram = exp_cpu * hit_total / mem_bw
-    t_exp_disk = exp_cpu * (1 - hit_total) / disk_bw
+    t_exp_disk = (exp_cpu * (1 - hit_total) + dense_miss) / disk_bw
     parts = {"dense": t_dense, "experts_gpu": t_exp_gpu, "experts_ram": t_exp_ram, "experts_disk": t_exp_disk}
     total = sum(parts.values()) or 1e-9
     bottleneck = max(parts, key=parts.get)
@@ -171,6 +188,8 @@ def plan(g: GGUF, m: Machine, hot: Hotness | None = None, ctx: int = 8192, kv_ty
     if kv_type != "f16":
         flags += ["--cache-type-k", kv_type, "--cache-type-v", kv_type]
         notes.append(f"KV cache in {kv_type}: smaller and faster at long context, a small precision change")
+    if k != max(1, g.n_expert_used):
+        flags += experts_flags(g, k)
     if gpu_dense:
         flags += ["-ngl", "999"]
         if cpu_layers:
@@ -189,7 +208,7 @@ def plan(g: GGUF, m: Machine, hot: Hotness | None = None, ctx: int = 8192, kv_ty
         expert_hit_pinned=round(hit_pinned, 3), expert_hit_total=round(hit_total, 3), mode=mode,
         gb_per_token={"dense": round(dense_gb, 6), "experts_gpu": round(exp_gpu, 6),
                       "experts_cpu": round(exp_cpu, 6),
-                      "from_disk": round(exp_cpu * (1 - hit_total), 6)},
+                      "from_disk": round(exp_cpu * (1 - hit_total) + dense_miss, 6)},
         est_tok_s=round(1 / total, 2), bottleneck=bottleneck, flags=flags, notes=notes,
     )
 

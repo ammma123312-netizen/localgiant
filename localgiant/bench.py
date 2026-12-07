@@ -17,6 +17,7 @@ Arms (``name[@option...]``):
                      POSIX_FADV_SEQUENTIAL on the model becomes NORMAL or RANDOM (no root)
             @spec=TYPE  llama.cpp speculative decoding (draft-mtp, ngram-mod, ...)
             @md=PATH    draft / MTP-head model for @spec   @dmax=N  most draft tokens per step
+            @experts=N  LOSSY: route each token to N experts (--override-kv ...expert_used_count)
 
 ``--pressure-gb X`` runs another program inside the same memory limit before every prompt
 (it touches X GB of memory and exits), like opening a browser between two questions: it
@@ -171,6 +172,8 @@ def parse_arm(arm: str) -> tuple[str, dict]:
             o["draft_model"] = x[3:]
         elif x.startswith("dmax=") and x[5:].isdigit():
             o["draft_max"] = int(x[5:])
+        elif x.startswith("experts=") and x[8:].isdigit():
+            o["experts"] = int(x[8:])
         elif x.startswith("fadv=") and x[5:] in ("normal", "random", "keep"):
             o["fadvise"] = x[5:]
         else:
@@ -207,6 +210,9 @@ def run_arm(arm_spec: str, a, cg_name: str) -> dict:
         flags = ["-m", a.model, "--ctx-size", str(a.ctx), "-t", str(threads), "-fa", "on",
                  "--no-repack", "--port", str(a.port), "--host", "127.0.0.1", "-np", "1",
                  "--no-warmup"] + a.extra
+        if "experts" in opt:
+            from localgiant.plan import experts_flags
+            flags += experts_flags(read_gguf(a.model), opt["experts"])
         if "spec" in opt:
             flags += ["--spec-type", opt["spec"]]
         if "draft_model" in opt:

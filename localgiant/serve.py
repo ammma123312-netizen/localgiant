@@ -76,6 +76,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="speculative decoding with the model's MTP head (opt-in). Measured with the model in "
                          "RAM: +47%% on code, -4..-13%% on prose; streaming from disk: -19%%. Same quality, but "
                          "batched verification can change the exact text")
+    ap.add_argument("--experts", type=int, metavar="N",
+                    help="LOSSY, opt-in: route each token to N experts instead of the model's own count. "
+                         "Fewer experts = fewer bytes per token = faster when streaming; quality drops "
+                         "(measured numbers in docs/localgiant/REPORT.md)")
     ap.add_argument("--measure-disk", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("extra", nargs="*", help="extra llama-server flags (after --)")
@@ -86,7 +90,10 @@ def main(argv: list[str] | None = None) -> int:
     hot = load_imatrix(a.imatrix) if a.imatrix else None
     if a.pin == "hot" and hot is None:
         ap.error("--pin hot needs --imatrix")
-    p = plan(g, m, hot, a.ctx, a.kv, a.ram_gb, a.vram_gb, pin=a.pin)
+    p = plan(g, m, hot, a.ctx, a.kv, a.ram_gb, a.vram_gb, pin=a.pin, experts=a.experts)
+    if a.experts:
+        print(f"warning: --experts {a.experts} is LOSSY (the model was trained with "
+              f"{g.n_expert_used}); answers will differ and quality drops", file=sys.stderr)
     server = find_server(a.server)
     spec = []
     if a.mtp:

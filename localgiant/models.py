@@ -53,6 +53,12 @@ CATALOG: list[Entry] = [
     Entry("qwen3.5-397b", "unsloth/Qwen3.5-397B-A17B-GGUF",
           tuple(f"UD-IQ2_M/Qwen3.5-397B-A17B-UD-IQ2_M-0000{i}-of-00004.gguf" for i in range(1, 5)),
           "397B, 17B active, 2-bit. Needs a fast NVMe and patience."),
+    Entry("qwen3.8-flash-next", "ggml-org/Qwen3.8-Flash-Next-GGUF",
+          tuple(f"Qwen3.8-Flash-Next-Q2_K-0000{i}-of-00002.gguf" for i in (1, 2)),
+          "~160B, ~3B active (512 tiny experts, top-10), 2-bit experts. Few bytes per token for its size."),
+    Entry("mimo-v2.6-flash", "ggml-org/MiMo-V2.6-Flash-RL-GGUF",
+          tuple(f"MiMo-V2.6-Flash-RL-Q2_K-0000{i}-of-00002.gguf" for i in (1, 2)),
+          "~310B, ~15B active (256 experts, top-8), 2-bit gate/up + MXFP4 down. 200B+ class for 16 GB."),
     Entry("deepseek-v4.1-flash", "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
           tuple(f"UD-IQ1_M/DeepSeek-V4.1-Flash-1017-UD-IQ1_M-0000{i}-of-00005.gguf" for i in range(1, 6)),
           "763B MoE, 1-bit dynamic quant (250 GB). The giant tier."),
@@ -142,7 +148,8 @@ def total_size(repo: str, files: tuple[str, ...]) -> int:
 # ---- pick ----------------------------------------------------------------------
 
 def rank(machine, entries: list[Entry], ram_gb: float | None, vram_gb: float | None,
-         disk_free_gb: float | None, ctx: int) -> list[dict]:
+         disk_free_gb: float | None, ctx: int, experts: int | None = None,
+         disk_gbs: float | None = None) -> list[dict]:
     from localgiant.plan import plan
     rows = []
     for e in entries:
@@ -151,7 +158,7 @@ def rank(machine, entries: list[Entry], ram_gb: float | None, vram_gb: float | N
         except Exception as ex:  # network, gated repo, renamed file
             rows.append({"id": e.id, "error": str(ex)[:200]})
             continue
-        p = plan(g, machine, None, ctx, "f16", ram_gb, vram_gb).to_dict()
+        p = plan(g, machine, None, ctx, "f16", ram_gb, vram_gb, experts=experts, disk_gbs=disk_gbs).to_dict()
         size_gb = g.total_bytes / 1e9
         fits_disk = disk_free_gb is None or size_gb <= disk_free_gb
         rows.append({"id": e.id, "size_gb": round(size_gb, 1), "mode": p["mode"],
@@ -178,9 +185,14 @@ def pick_main(argv: list[str]) -> int:
     ap.add_argument("--ctx", type=int, default=8192)
     ap.add_argument("--dir", default=os.path.expanduser("~/models"), help="where models go (disk check)")
     ap.add_argument("--extra", action="append", default=[], help="REPO:FILE[,FILE...] to compare too")
+    ap.add_argument("--disk-gbs", type=float,
+                    help="assume this SSD read speed in GB/s (default: measured, else 1). Use it to size "
+                         "hardware: a PCIe 4 NVMe reads ~2-4 GB/s through page faults, SATA ~0.5")
+    ap.add_argument("--experts", type=int, help="LOSSY: rank as if every model used N experts per token")
+    ap.add_argument("--measure-disk", action="store_true", help="measure this machine's SSD first")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    m = probe(None)
+    m = probe(a.dir if a.measure_disk else None)
     entries = [e for e in CATALOG if not e.id.endswith("-head")]
     for x in a.extra:
         repo, files = x.split(":", 1)
@@ -188,7 +200,7 @@ def pick_main(argv: list[str]) -> int:
     os.makedirs(a.dir, exist_ok=True)
     st = os.statvfs(a.dir)
     free = st.f_bavail * st.f_frsize / 1e9
-    rows = rank(m, entries, a.ram_gb, a.vram_gb, free, a.ctx)
+    rows = rank(m, entries, a.ram_gb, a.vram_gb, free, a.ctx, a.experts, a.disk_gbs)
     for r in rows:
         r["verdict"] = verdict(r)
     if a.json:

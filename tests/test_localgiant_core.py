@@ -125,7 +125,7 @@ def test_bytes_per_token_counts_k_experts_and_skips_embedding_table(moe):
     assert bpt["experts"] == N_LAYER * K * one_expert
     dense = sum(t.nbytes for t in g.tensors if t.kind not in ("expert", "embedding"))
     assert bpt["dense"] == dense
-    assert bpt["embedding_row"] == pytest.approx(N_EMBD * 4)
+    assert bpt["embedding_row"] == pytest.approx(max(N_EMBD * 4, 4096))   # a row costs >= one page
 
 
 def test_kv_bytes_for_plain_and_hybrid_attention(moe, tmp_path):
@@ -416,3 +416,33 @@ def test_mtp_head_is_in_catalog_for_pull():
     from localgiant.models import CATALOG
     heads = [e for e in CATALOG if e.id.endswith("-head")]
     assert heads and all("mtp" in e.files[0] for e in heads)
+
+
+def test_lookup_tables_are_not_dense():
+    from localgiant.gguf import Tensor
+    for name in ("token_embd.weight", "per_layer_token_embd.weight", "blk.3.engram_table.weight"):
+        assert Tensor(name, (160, 1000), 0, 0, 1000, "f").kind == "embedding", name
+    assert Tensor("blk.3.attn_qkv.weight", (16, 16), 0, 0, 10, "f").kind == "attention"
+
+
+def test_experts_override_is_opt_in_lossy_and_cuts_expert_bytes(moe):
+    from localgiant.bench import parse_arm
+    from localgiant.plan import experts_flags
+    g = G.read_gguf(moe)
+    base = plan(g, _machine(0.5), ctx=128)
+    fewer = plan(g, _machine(0.5), ctx=128, experts=1)
+    assert "--override-kv" not in base.flags
+    i = fewer.flags.index("--override-kv")
+    arch = g.metadata["general.architecture"]
+    assert fewer.flags[i + 1] == f"{arch}.expert_used_count=int:1" == experts_flags(g, 1)[1]
+    assert fewer.gb_per_token["experts_cpu"] == pytest.approx(base.gb_per_token["experts_cpu"] / K)
+    assert any("LOSSY" in n for n in fewer.notes)
+    assert parse_arm("base@experts=6") == ("base", {"experts": 6})
+
+
+def test_assumed_disk_speed_changes_estimate_only_when_streaming(moe):
+    g = G.read_gguf(moe)
+    slow = plan(g, _machine(0.5), ctx=128, disk_gbs=0.5)
+    fast = plan(g, _machine(0.5), ctx=128, disk_gbs=5)
+    assert slow.mode == "streaming" and fast.est_tok_s > slow.est_tok_s
+    assert not any("not measured" in n for n in fast.notes)

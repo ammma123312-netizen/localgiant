@@ -91,8 +91,10 @@ class Tensor:
         n = self.name
         if self.is_routed_expert:
             return "expert"
-        if n.startswith("token_embd"):
-            return "embedding"      # a lookup: one row per token, not the whole tensor
+        if n.startswith("token_embd") or "token_embd" in n.split(".")[0] or "engram" in n:
+            # lookups: a few rows per token, not the whole tensor (token_embd, Gemma-3n/Qwen3.8
+            # per_layer_token_embd, n-gram/engram memory tables)
+            return "embedding"
         if "_shexp" in n:
             return "shared_expert"
         if n.startswith("output.") or n == "output.weight":
@@ -162,11 +164,12 @@ class GGUF:
     def bytes_per_token(self) -> dict[str, float]:
         """Weight bytes one decode step reads (batch 1, no cache effects).
 
-        dense: every non-expert tensor except the embedding table (one row is read);
+        dense: every non-expert tensor except lookup tables (embedding_row: one row of each);
         experts: ``expert_used_count`` experts in each MoE layer."""
         dense = sum(t.nbytes for t in self.tensors if t.kind not in ("expert", "embedding"))
-        emb = next((t for t in self.tensors if t.kind == "embedding"), None)
-        emb_row = emb.nbytes / emb.shape[-1] if emb is not None and emb.shape else 0.0
+        # one row per lookup table, at least one 4 KiB page each (what a page fault reads)
+        emb_row = sum(max(t.nbytes / t.shape[-1], 4096.0) for t in self.tensors
+                      if t.kind == "embedding" and t.shape)
         k = self.n_expert_used
         experts = sum(self.expert_bytes(layer) * k for layer in self.moe_layers())
         return {"dense": float(dense), "experts": float(experts), "embedding_row": emb_row,
