@@ -13,6 +13,10 @@ Arms (``name[@option...]``):
   options:  @t8      llama.cpp threads (here 8)
             @ra1024  read_ahead_kb of the drive holding the model (restored afterwards)
             @im=PATH a different imatrix for this arm
+            @fadv=normal|random  load native/lg_readahead.so (LD_PRELOAD) so llama.cpp's
+                     POSIX_FADV_SEQUENTIAL on the model becomes NORMAL or RANDOM (no root)
+            @spec=TYPE  llama.cpp speculative decoding (draft-mtp, ngram-mod, ...)
+            @md=PATH    draft / MTP-head model for @spec   @dmax=N  most draft tokens per step
 
 ``--pressure-gb X`` runs another program inside the same memory limit before every prompt
 (it touches X GB of memory and exits), like opening a browser between two questions: it
@@ -153,6 +157,14 @@ def parse_arm(arm: str) -> tuple[str, dict]:
             o["read_ahead_kb"] = int(x[2:])
         elif x.startswith("im="):
             o["imatrix"] = x[3:]
+        elif x.startswith("spec="):
+            o["spec"] = x[5:]
+        elif x.startswith("md="):
+            o["draft_model"] = x[3:]
+        elif x.startswith("dmax=") and x[5:].isdigit():
+            o["draft_max"] = int(x[5:])
+        elif x.startswith("fadv=") and x[5:] in ("normal", "random", "keep"):
+            o["fadvise"] = x[5:]
         else:
             raise ValueError(f"unknown arm option {x!r}")
     return name, o
@@ -187,9 +199,19 @@ def run_arm(arm_spec: str, a, cg_name: str) -> dict:
         flags = ["-m", a.model, "--ctx-size", str(a.ctx), "-t", str(threads), "-fa", "on",
                  "--no-repack", "--port", str(a.port), "--host", "127.0.0.1", "-np", "1",
                  "--no-warmup"] + a.extra
+        if "spec" in opt:
+            flags += ["--spec-type", opt["spec"]]
+        if "draft_model" in opt:
+            flags += ["-md", opt["draft_model"]]
+        if "draft_max" in opt:
+            flags += ["--spec-draft-n-max", str(opt["draft_max"])]
+        env = None
+        if "fadvise" in opt:
+            from localgiant.native import shim_path
+            env = dict(os.environ, LD_PRELOAD=shim_path(), LG_FADVISE=opt["fadvise"])
         t0 = time.time()
-        server = subprocess.Popen(cg.wrap([a.server] + flags), stdout=subprocess.DEVNULL,
-                                  stderr=open(f"{a.log_prefix}{arm}.log", "w"))
+        server = subprocess.Popen(cg.wrap([a.server] + flags), stdout=subprocess.DEVNULL, env=env,
+                                  stderr=open(f"{a.log_prefix}{arm_spec.replace('@', '_')}.log", "w"))
         _wait_ready(a.port, server)
         out["load_s"] = round(time.time() - t0, 1)
         base = f"http://127.0.0.1:{a.port}"

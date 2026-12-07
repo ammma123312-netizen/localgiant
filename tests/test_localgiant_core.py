@@ -5,6 +5,7 @@ so they run in milliseconds and need no model download."""
 from __future__ import annotations
 
 import os
+import sys
 import struct
 
 import pytest
@@ -290,3 +291,101 @@ def test_tune_finds_read_ahead_of_files_device(tmp_path):
         return
     assert ra.endswith("queue/read_ahead_kb") and int(open(ra).read()) >= 0
     assert tune.main([str(f)]) == 0
+
+
+# ---- remote headers (pick / pull) --------------------------------------------------
+
+class _RangeHandler:
+    """Tiny HTTP server with Range support, serving one directory (like Hugging Face's resolve URLs)."""
+
+    def __init__(self, root):
+        import http.server
+        import threading
+        root_ = str(root)
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                path = os.path.join(root_, self.path.split("/resolve/main/", 1)[-1])
+                if not os.path.isfile(path):
+                    self.send_error(404)
+                    return
+                size = os.path.getsize(path)
+                rng = self.headers.get("Range", "bytes=0-")
+                a, _, b = rng.split("=", 1)[1].partition("-")
+                start, end = int(a), min(int(b) if b else size - 1, size - 1)
+                with open(path, "rb") as f:
+                    f.seek(start)
+                    data = f.read(end - start + 1)
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}"
+
+
+def test_remote_header_matches_local_and_pull_resumes(moe, tmp_path, monkeypatch):
+    import importlib
+    srv = _RangeHandler(os.path.dirname(moe))
+    monkeypatch.setenv("HF_ENDPOINT", srv.url)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    from localgiant import models
+    importlib.reload(models)  # picks up HF_ENDPOINT
+    name = os.path.basename(moe)
+    from localgiant.gguf import read_gguf
+    local = read_gguf(moe)
+    remote = models.remote_gguf("org/repo", (name,))
+    assert [(t.name, t.offset, t.nbytes) for t in remote.tensors] == \
+           [(t.name, t.offset, t.nbytes) for t in local.tensors]
+    assert remote.bytes_per_token() == local.bytes_per_token()
+    # a partial download resumes and ends byte-identical
+    dest = tmp_path / "dl"
+    dest.mkdir()
+    blob = open(moe, "rb").read()
+    (dest / (name + ".part")).write_bytes(blob[:100])
+    out = models.download("org/repo", name, str(dest), quiet=True)
+    assert open(out, "rb").read() == blob and not (dest / (name + ".part")).exists()
+    srv.srv.shutdown()
+
+
+def test_catalog_ids_unique_and_split_parts_named():
+    from localgiant.models import CATALOG
+    ids = [e.id for e in CATALOG]
+    assert len(ids) == len(set(ids))
+    for e in CATALOG:
+        if len(e.files) > 1:
+            n = len(e.files)
+            assert all(f.endswith(f"-0000{i + 1}-of-0000{n}.gguf") for i, f in enumerate(e.files))
+
+
+def test_want_shim_rules(tmp_path):
+    from localgiant.serve import want_shim
+    f = tmp_path / "m.gguf"
+    f.write_bytes(b"x")
+    assert want_shim("off", "streaming", str(f)) is False
+    assert want_shim("auto", "in-ram", str(f)) is False
+    assert want_shim("on", "in-ram", str(f)) is True
+
+
+def test_shim_builds_and_rewrites_only_gguf(tmp_path):
+    import shutil
+    import subprocess
+    if not (shutil.which("cc") or shutil.which("gcc")):
+        pytest.skip("no C compiler")
+    from localgiant.native import shim_path
+    so = shim_path()
+    prog = ("import os; fd=os.open(%r, os.O_RDONLY); os.posix_fadvise(fd,0,0,os.POSIX_FADV_SEQUENTIAL); "
+            "fd2=os.open(%r, os.O_RDONLY); os.posix_fadvise(fd2,0,0,os.POSIX_FADV_SEQUENTIAL)")
+    g, o = tmp_path / "m.gguf", tmp_path / "other.bin"
+    g.write_bytes(b"x")
+    o.write_bytes(b"x")
+    res = subprocess.run([sys.executable, "-c", prog % (str(g), str(o))], capture_output=True, text=True,
+                         env=dict(os.environ, LD_PRELOAD=so))
+    assert res.returncode == 0
+    assert res.stderr.count("lg_readahead:") == 1 and "SEQUENTIAL -> NORMAL" in res.stderr

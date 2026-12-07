@@ -1,5 +1,7 @@
 """LocalGiant command line.
 
+    python -m localgiant pick    [--ram-gb 16]                      # which model suits this machine
+    python -m localgiant pull    qwen3.6-35b                        # download it (resumable)
     python -m localgiant serve   model.gguf [--imatrix prof.gguf]   # plan + pin + llama-server
     python -m localgiant plan    model.gguf [--imatrix prof.gguf]   # placement and speed estimate
     python -m localgiant inspect model.gguf                         # tensor layout summary
@@ -24,6 +26,12 @@ def main(argv: list[str] | None = None) -> int:
         print(__doc__)
         return 0
     cmd, rest = argv[0], argv[1:]
+    if cmd == "pick":
+        from localgiant.models import pick_main
+        return pick_main(rest)
+    if cmd == "pull":
+        from localgiant.models import pull_main
+        return pull_main(rest)
     if cmd == "serve":
         from localgiant.serve import main as run
     elif cmd == "plan":

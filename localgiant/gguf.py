@@ -273,29 +273,35 @@ def _tensor_nbytes(shape: tuple[int, ...], type_id: int) -> int | None:
 
 def _read_one(path: str, keep_arrays: bool) -> tuple[int, dict, list[Tensor]]:
     with open(path, "rb") as f:
-        r = _Reader(f)
-        if r.read(4) != b"GGUF":
-            raise GGUFError(f"{path}: not a GGUF file")
-        version = r.u32()
-        if version < 2:
-            raise GGUFError(f"{path}: GGUF v{version} is not supported")
-        n_tensors, n_kv = r.u64(), r.u64()
-        meta = {}
-        for _ in range(n_kv):
-            key = r.string()
-            meta[key] = r.value(r.u32(), keep_arrays)
-        infos = []
-        for _ in range(n_tensors):
-            name = r.string()
-            nd = r.u32()
-            shape = tuple(r.u64() for _ in range(nd))
-            ttype = r.u32()
-            off = r.u64()
-            infos.append((name, shape, ttype, off))
-        align = int(meta.get("general.alignment", 32) or 32)
-        pos = f.tell()
-        data_start = (pos + align - 1) // align * align
-    file_size = os.path.getsize(path)
+        return parse_header(f, os.path.getsize(path), path, keep_arrays)
+
+
+def parse_header(f, file_size: int, path: str, keep_arrays: bool = False) -> tuple[int, dict, list[Tensor]]:
+    """Parse one GGUF file's header from any object with ``read(n)``; ``file_size`` is the
+    whole file's size (the last tensor ends there). Only the header bytes are read, so ``f``
+    can be a remote file fetched with HTTP range requests (see localgiant.models)."""
+    r = _Reader(f)
+    if r.read(4) != b"GGUF":
+        raise GGUFError(f"{path}: not a GGUF file")
+    version = r.u32()
+    if version < 2:
+        raise GGUFError(f"{path}: GGUF v{version} is not supported")
+    n_tensors, n_kv = r.u64(), r.u64()
+    meta = {}
+    for _ in range(n_kv):
+        key = r.string()
+        meta[key] = r.value(r.u32(), keep_arrays)
+    infos = []
+    for _ in range(n_tensors):
+        name = r.string()
+        nd = r.u32()
+        shape = tuple(r.u64() for _ in range(nd))
+        ttype = r.u32()
+        off = r.u64()
+        infos.append((name, shape, ttype, off))
+    align = int(meta.get("general.alignment", 32) or 32)
+    pos = f.tell()
+    data_start = (pos + align - 1) // align * align
     order = sorted(range(len(infos)), key=lambda i: infos[i][3])
     tensors: list[Tensor | None] = [None] * len(infos)
     for j, i in enumerate(order):
@@ -322,12 +328,13 @@ def read_gguf(path: str, keep_arrays: bool = False) -> GGUF:
     """Parse the header(s) of a GGUF model. Large metadata arrays (vocabularies)
     are summarised unless ``keep_arrays``."""
     files = split_parts(path)
-    version, meta, tensors = 0, {}, []
-    for i, p in enumerate(files):
-        v, m, ts = _read_one(p, keep_arrays)
-        if i == 0:
-            version, meta = v, m
-        tensors.extend(ts)
+    return from_parts(path, [_read_one(p, keep_arrays) for p in files], files)
+
+
+def from_parts(path: str, parsed: list[tuple[int, dict, list[Tensor]]], files: list[str]) -> GGUF:
+    """Join the parsed headers of a split model (the first part carries the metadata)."""
+    version, meta = parsed[0][0], parsed[0][1]
+    tensors = [t for _, _, ts in parsed for t in ts]
     return GGUF(path=path, version=version, metadata=meta, tensors=tensors, files=files)
 
 

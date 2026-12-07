@@ -36,6 +36,23 @@ def find_server(explicit: str | None) -> str | None:
     return None
 
 
+def want_shim(choice: str, mode: str, model: str) -> bool:
+    """Measured (8 GB, Qwen3.6-35B-A3B): the shim alone cut disk reads per token by 31%.
+    With the drive already at 32 KB (`localgiant tune`) the doubled window is the better one."""
+    if choice == "off" or not sys.platform.startswith("linux"):
+        return False
+    if choice == "on":
+        return True
+    if mode != "streaming":
+        return False
+    from localgiant.tune import RECOMMENDED_KB, read_ahead_file
+    try:
+        ra = read_ahead_file(model)
+        return ra is None or int(open(ra).read()) > RECOMMENDED_KB
+    except OSError:
+        return True
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="localgiant serve", description=__doc__.split("\n\n")[0])
     ap.add_argument("model", help="GGUF file (first part if split)")
@@ -51,6 +68,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="residency manager: lock the dense weights (every token reads them), or dense + "
                          "hot experts (needs --imatrix). Default none: the page cache decides")
     ap.add_argument("--soft-pin", action="store_true", help="keep pages warm instead of mlock")
+    ap.add_argument("--readahead-shim", choices=("auto", "on", "off"), default="auto",
+                    help="LD_PRELOAD lg_readahead.so so llama.cpp does not double the model file's "
+                         "read-ahead (no root needed; auto = when streaming and the drive's read-ahead "
+                         "was not lowered with `localgiant tune`)")
     ap.add_argument("--measure-disk", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("extra", nargs="*", help="extra llama-server flags (after --)")
@@ -71,10 +92,23 @@ def main(argv: list[str] | None = None) -> int:
     if a.soft_pin:
         pin_cmd.append("--soft")
 
+    env = None
+    shim = want_shim(a.readahead_shim, p.mode, a.model)
+    if shim:
+        from localgiant.native import shim_path
+        try:
+            so = shim_path()
+            pre = os.environ.get("LD_PRELOAD")
+            env = dict(os.environ, LD_PRELOAD=f"{so}:{pre}" if pre else so, LG_FADVISE="normal")
+            print(f"read-ahead shim: {so} (llama.cpp's SEQUENTIAL hint on the model -> NORMAL)")
+        except Exception as ex:  # no compiler: run without it
+            print(f"read-ahead shim unavailable ({ex}); continuing without it", file=sys.stderr)
+
     print(json.dumps({k: v for k, v in p.to_dict().items() if k != "flags"}, indent=2))
     if pin:
         print("pin:   " + " ".join(shlex.quote(x) for x in pin_cmd))
-    print("serve: " + " ".join(shlex.quote(x) for x in cmd))
+    prefix = f"LD_PRELOAD={shlex.quote(env['LD_PRELOAD'])} LG_FADVISE=normal " if env else ""
+    print("serve: " + prefix + " ".join(shlex.quote(x) for x in cmd))
     if a.dry_run:
         return 0
     if server is None:
@@ -89,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
             procs.append(pinner)
             line = pinner.stdout.readline()
             print("pinned: " + line.strip(), flush=True)
-        srv = subprocess.Popen(cmd)
+        srv = subprocess.Popen(cmd, env=env)
         procs.append(srv)
         stop = {"flag": False}
 
