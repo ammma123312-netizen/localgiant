@@ -88,6 +88,6 @@ def test_build_config_cli(tmp_path):
         env={"PATH": "/usr/bin:/bin", **env}, capture_output=True, text=True, check=True,
     ).stdout.strip()
     assert run() == str(ROUTER / "litellm.yaml")
-    assert run(ODYSSEUS_LOCAL_LLM="1") == str(tmp_path / "litellm.yaml")
+    assert run(LG_ROUTER_AUTO="1") == str(tmp_path / "litellm.yaml")
     assert (tmp_path / "auto_route.py").read_text() == (ROUTER / "auto_route.py").read_text()
-    assert run(ODYSSEUS_LOCAL_LLM="1", LG_ROUTER_AUTO="0") == str(ROUTER / "litellm.yaml")
+    assert run(LG_ROUTER_AUTO="0") == str(ROUTER / "litellm.yaml")

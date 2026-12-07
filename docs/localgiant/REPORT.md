@@ -16,7 +16,9 @@
 | `scripts/asa/self_hosted_runner.sh`، `docs/asa/SELF_HOSTED.md` | ضمّ الأجهزة إلى السرب |
 | خمسة مدخلات استضافة مجانية في `projects.yaml`، وإعدادات GHA وKaggle وHF في حاسبة الجدوى | |
 
-بقي الموجّه (`localgiant/router/`) والحاسبة (`localgiant/estimate.py`) بعد تنظيفهما، وأصبح سير CI يشغّل اختبارات الوحدة فقط.
+**وحُذف تطبيق Odysseus كله** (واجهة دردشة كان المستودع مبنياً عليها: `app.py` و`core` و`routes` و`services` و`src` و`static`
+وDocker و410 اختبارات، أي 879 ملفاً). لم يكن LocalGiant يحتاج منه شيئاً: للمحادثة تكفي واجهة llama-server على المنفذ 8080.
+بقي الموجّه (`localgiant/router/`) والحاسبة (`localgiant/estimate.py`) بعد تنظيفهما وفصل الموجّه عن قاعدة بيانات Odysseus، وأصبح سير CI يشغّل اختبارات الوحدة فقط.
 
 ## 2. ما بُني
 | المكوّن | الملف | الوظيفة |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the LiteLLM config the container actually runs.
+"""Build the LiteLLM config the router actually runs.
 
 Reads localgiant/router/litellm.yaml unchanged and, when auto routing is on, writes a copy to the run
 directory with:
@@ -9,8 +9,7 @@ directory with:
 auto_route.py is copied next to it because LiteLLM resolves callback modules relative to the
 config file. Prints the path of the config to run.
 
-Auto routing needs lg-fast (the bundled local LLM), so it defaults to ``ODYSSEUS_LOCAL_LLM``;
-force it with ``LG_ROUTER_AUTO=1`` or ``0``.
+Auto routing needs lg-fast (a small model on $LG_FAST_BASE), so it is off unless ``LG_ROUTER_AUTO=1``.
 
 Usage: build_config.py [RUN_DIR]   (default $LG_ROUTER_RUN_DIR or ~/.cache/localgiant-router)
 """
@@ -29,7 +28,7 @@ SOURCE = os.path.join(HERE, "litellm.yaml")
 
 
 def auto_enabled() -> bool:
-    return os.getenv("LG_ROUTER_AUTO", os.getenv("ODYSSEUS_LOCAL_LLM", "0")) == "1"
+    return os.getenv("LG_ROUTER_AUTO", "0") == "1"
 
 
 def build(cfg: dict) -> dict:

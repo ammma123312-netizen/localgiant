@@ -1,3 +1,31 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "localgiant"
+version = "0.1.0"
+description = "Run language models bigger than your RAM on an ordinary PC, on top of llama.cpp"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+# numpy: memory-bandwidth probe in `hw`; pyyaml: `estimate` catalog and the router config
+full = ["numpy", "pyyaml"]
+router = ["pyyaml", "litellm[proxy]"]
+test = ["pytest", "pyyaml"]
+
+[project.scripts]
+localgiant = "localgiant.__main__:main"
+
+[tool.setuptools]
+packages = ["localgiant", "localgiant.router"]
+
+[tool.setuptools.package-data]
+localgiant = ["projects.yaml"]
+"localgiant.router" = ["litellm.yaml", "serve.sh"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"

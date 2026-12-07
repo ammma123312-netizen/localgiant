@@ -2,14 +2,12 @@
 #
 #   lg-big  -> the big model on THIS machine or any server you run, served by llama-server
 #              (`python -m localgiant serve model.gguf`, port 8080) or any OpenAI-compatible engine
-#   lg-fast ->  small local model for instant answers (lower quality, opt-in)
+#   lg-fast -> optional small local model for instant answers (a second llama-server, port 8001)
 #
 # LITELLM_MASTER_KEY is not a subscription: it is any random string you choose so the proxy
-# is not open to anyone on your network. The app sends it as its API key.
+# is not open to anyone on your network. Clients send it as their API key.
 #
-# Run:  export LITELLM_MASTER_KEY=$(openssl rand -hex 16)
-#       LG_BIG_BASE=http://127.0.0.1:8080/v1 litellm --config localgiant/router/litellm.yaml --port 4000
-# App:  LLM_HOSTS=localhost:4000
+# Run:  localgiant/router/serve.sh   (creates the key, sets the defaults, starts LiteLLM on port 4000)
 
 model_list:
   - model_name: lg-big
@@ -23,14 +21,14 @@ model_list:
 
   - model_name: lg-fast
     litellm_params:
-      model: openai/qwen2.5-3b-instruct
-      api_base: http://127.0.0.1:8001/v1
+      model: openai/local
+      api_base: os.environ/LG_FAST_BASE
       api_key: "none"
       timeout: 120
 
 router_settings:
   num_retries: 0
-  # Colibri serves one conversation per KV slot; queue rather than overload it.
+  # llama-server serves one conversation per slot; queue rather than overload it.
   max_parallel_requests: 2
 
 general_settings:

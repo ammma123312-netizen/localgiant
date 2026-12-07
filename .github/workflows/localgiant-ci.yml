@@ -4,9 +4,9 @@ name: LocalGiant tests
 # LocalGiant runs models on your own computer or server, not on CI runners.
 on:
   push:
-    paths: ["localgiant/**", "tests/test_localgiant_*.py", ".github/workflows/localgiant-ci.yml"]
+    paths: ["localgiant/**", "tests/**", "pyproject.toml", ".github/workflows/localgiant-ci.yml"]
   pull_request:
-    paths: ["localgiant/**", "tests/test_localgiant_*.py", ".github/workflows/localgiant-ci.yml"]
+    paths: ["localgiant/**", "tests/**", "pyproject.toml", ".github/workflows/localgiant-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,5 +21,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest pytest-asyncio pyyaml
-      - run: python -m pytest tests/test_localgiant_core.py tests/test_localgiant_estimate.py tests/test_localgiant_router.py tests/test_localgiant_router_auto.py -q
+      - run: pip install pytest pyyaml
+      - run: python -m pytest -q
