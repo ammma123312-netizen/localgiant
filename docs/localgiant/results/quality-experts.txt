@@ -1,0 +1,21 @@
+# llama-perplexity, Qwen3.6-35B-A3B Q4_K_M as base, quality.txt (README+REPORT+HISTORY-ASA+plan.py+gguf.py), -c 512 --chunks 12
+## base
+3.32.576.416 I Final estimate: PPL = 11.0156 +/- 0.58177
+## k6
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)/PPL(base)         :   1.051984 ±   0.009645
+Mean    KLD:   0.086294 ±   0.002793
+RMS Δp    :  7.448 ± 0.327 %
+Same top p: 85.359 ± 0.639 %
+## k4
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)/PPL(base)         :   1.282743 ±   0.023005
+Mean    KLD:   0.355224 ±   0.008252
+RMS Δp    : 16.038 ± 0.445 %
+Same top p: 72.516 ± 0.807 %
+## iq2
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)/PPL(base)         :   1.078059 ±   0.014141
+Mean    KLD:   0.197533 ±   0.005926
+RMS Δp    : 10.989 ± 0.416 %
+Same top p: 79.118 ± 0.735 %

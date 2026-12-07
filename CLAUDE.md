@@ -11,6 +11,8 @@ User-facing docs are in Arabic (with an English summary); code, comments and the
 2. **Lossless by default.** A default may change *where* bytes live and *how* they are read, never
    *what* is computed. Anything that changes weights, routing or sampling (quantization choice,
    expert skipping, cache-aware routing) is opt-in, labeled lossy, and never on by default.
+   Existing opt-in lossy switches: `serve --experts N` (fewer routed experts), `serve --mtp` (text may change).
+   Measure quality with `llama-perplexity --kl-divergence` against the unmodified model (see REPORT 4-ز).
    Note: moving experts between CPU and GPU can flip near-tied routing decisions (IsoMoE,
    arXiv 2611.27604), so "identical text" claims hold for a fixed placement only.
 3. **Measure before you claim.** No speed number goes into README/REPORT without a `localgiant bench`
