@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -147,6 +148,13 @@ def _ra_path(model: str) -> str | None:
     return None
 
 
+def log_name(arm_spec: str) -> str:
+    """A file name for an arm's log: options joined by _, paths reduced to their basename."""
+    parts = [x.split("=", 1)[0] + "=" + os.path.basename(x.split("=", 1)[1]) if "=" in x else x
+             for x in arm_spec.split("@")]
+    return re.sub(r"[^A-Za-z0-9._=-]", "_", "_".join(parts))
+
+
 def parse_arm(arm: str) -> tuple[str, dict]:
     name, *opts = arm.split("@")
     o: dict = {}
@@ -211,7 +219,7 @@ def run_arm(arm_spec: str, a, cg_name: str) -> dict:
             env = dict(os.environ, LD_PRELOAD=shim_path(), LG_FADVISE=opt["fadvise"])
         t0 = time.time()
         server = subprocess.Popen(cg.wrap([a.server] + flags), stdout=subprocess.DEVNULL, env=env,
-                                  stderr=open(f"{a.log_prefix}{arm_spec.replace('@', '_')}.log", "w"))
+                                  stderr=open(f"{a.log_prefix}{log_name(arm_spec)}.log", "w"))
         _wait_ready(a.port, server)
         out["load_s"] = round(time.time() - t0, 1)
         base = f"http://127.0.0.1:{a.port}"

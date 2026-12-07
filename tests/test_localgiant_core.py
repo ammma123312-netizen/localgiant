@@ -389,3 +389,14 @@ def test_shim_builds_and_rewrites_only_gguf(tmp_path):
                          env=dict(os.environ, LD_PRELOAD=so))
     assert res.returncode == 0
     assert res.stderr.count("lg_readahead:") == 1 and "SEQUENTIAL -> NORMAL" in res.stderr
+
+
+def test_bench_arm_options_and_log_names():
+    from localgiant.bench import log_name, parse_arm
+    name, o = parse_arm("base@ra32@fadv=normal@spec=draft-mtp@md=/m/mtp.gguf@dmax=3@t8")
+    assert name == "base" and o == {"read_ahead_kb": 32, "fadvise": "normal", "spec": "draft-mtp",
+                                     "draft_model": "/m/mtp.gguf", "draft_max": 3, "threads": 8}
+    ln = log_name("base@ra32@spec=draft-mtp@md=/a/b/mtp.gguf")
+    assert "/" not in ln and ln.endswith("md=mtp.gguf")
+    with pytest.raises(ValueError):
+        parse_arm("base@nonsense")

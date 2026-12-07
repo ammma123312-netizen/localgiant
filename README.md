@@ -22,13 +22,15 @@ Qwen3.6-35B-A3B (Q4_K_M، ملف 20.5 GB) على حاسوب بأربع أنوي�
 | الذاكرة المتاحة | الإعداد | رمز/ثانية | قراءة القرص لكل رمز |
 |---|---|---|---|
 | 8 GB (أقل من نصف النموذج) | llama.cpp الافتراضي | 3.6 | 0.19 GB |
-| 8 GB | **LocalGiant** (`tune` + `serve`) | **4.0** | **0.11 GB (−41%)** |
+| 8 GB | **LocalGiant بلا root** (`serve` فقط) | **3.8** | **0.13 GB (−31%)** |
+| 8 GB | **LocalGiant** مع root (`tune` + `serve`) | **4.0** | **0.11 GB (−41%)** |
 | 6 GB | llama.cpp الافتراضي | 2.6 | 0.32 GB |
 | 6 GB | **LocalGiant** | **2.9** | **0.19 GB (−42%)** |
 
 أهم ما تعلمناه (التفاصيل في التقرير):
-- **أكبر ربح كان في القراءة المسبقة للقرص.** الافتراضي في Linux يقرأ 128 KB حول كل خطأ صفحة، ومعظمها خبراء لم يطلبها أحد.
-  32 KB تخفض قراءة القرص 41%. `python -m localgiant tune model.gguf --apply` يضبطها.
+- **أكبر ربح كان في القراءة المسبقة للقرص.** كل خطأ صفحة يقرأ ما حوله، ومعظمه خبراء لم يطلبها أحد. وllama.cpp نفسه يضاعف
+  هذه النافذة بتلميح `POSIX_FADV_SEQUENTIAL`. مكتبة صغيرة (`lg_readahead.so`) يحمّلها `serve` تلقائياً تلغي المضاعفة **دون root**
+  (−31%)، ومع root يضبط `tune` القرص على 32 KB (−41%).
 - **قفل «الخبراء الساخنة» في الذاكرة لم يسرّع شيئاً.** ذاكرة الصفحات في Linux أذكى من أي ترتيب ثابت لأنها تتبع ما استُعمل للتو.
   الأداة موجودة (`--pin`) لكنها ليست الافتراضي، والتقرير يشرح لماذا.
 - **المخطط يتوقع السرعة قبل التنزيل:** توقّع 0.186 GB من القرص لكل رمز، والمقيس 0.188.
@@ -39,10 +41,13 @@ Qwen3.6-35B-A3B (Q4_K_M، ملف 20.5 GB) على حاسوب بأربع أنوي�
 pip install .            # أو شغّل الأوامر من المجلد مباشرة: python -m localgiant ...
 scripts/localgiant/install.sh
 
-# 2) نزّل نموذج MoE بصيغة GGUF، مثلاً Qwen3.6-35B-A3B Q4_K_M (≈20 GB)، ثم:
-python -m localgiant plan  model.gguf          # أين سيوضع كل شيء، والسرعة المتوقعة
-sudo python -m localgiant tune model.gguf --apply   # القراءة المسبقة 32 KB (مرة واحدة، Linux)
-python -m localgiant serve model.gguf          # يشغّل llama-server على http://127.0.0.1:8080/v1
+# 2) اختر نموذجاً يناسب جهازك ونزّله
+python -m localgiant pick                      # يرتّب النماذج لجهازك من ترويسات ملفاتها (دون تنزيلها)
+python -m localgiant pull qwen3.6-35b          # ينزّل إلى ~/models مع الاستئناف إن انقطع
+
+# 3) شغّله
+python -m localgiant serve ~/models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf   # http://127.0.0.1:8080/v1
+sudo python -m localgiant tune ~/models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf --apply   # اختياري، root: +5% أخرى
 ```
 افتح http://127.0.0.1:8080 للمحادثة من المتصفح (واجهة llama-server)، أو استعمل أي عميل متوافق مع OpenAI.
 
@@ -52,8 +57,10 @@ python -m localgiant serve model.gguf          # يشغّل llama-server على 
 
 | الأمر | الوظيفة |
 |---|---|
+| `pick` | يرتّب كتالوج النماذج لجهازك: يقرأ ترويسة كل ملف عبر HTTP (بضعة MB) ويشغّل المخطط الحقيقي عليها |
+| `pull` | ينزّل نموذجاً من الكتالوج أو أي ملف GGUF من Hugging Face، مع الاستئناف والتحقق من الحجم |
 | `plan` | يقرأ الملف ويقيس الجهاز، ثم يوزّع البايتات ويقدّر السرعة ويطبع أمر llama.cpp |
-| `serve` | `plan` ثم تشغيل الخادم (`--dry-run` للطباعة فقط، `--pin dense/hot` للقفل الاختياري) |
+| `serve` | `plan` ثم تشغيل الخادم، مع مكتبة القراءة المسبقة تلقائياً (`--dry-run` للطباعة فقط، `--pin dense/hot` للقفل الاختياري) |
 | `tune` | يعرض أو يضبط القراءة المسبقة للقرص الذي يحمل النموذج |
 | `inspect` | حجم الجزء الكثيف والخبراء وذاكرة السياق لكل رمز |
 | `hotness` | توزيع استعمال الخبراء من ملف imatrix |
@@ -68,7 +75,9 @@ python -m localgiant serve model.gguf          # يشغّل llama-server على 
 | `localgiant/gguf.py` | قارئ GGUF بلغة Python فقط: موضع كل موتر **وكل خبير** داخل الموترات المدمجة |
 | `localgiant/plan.py` | المخطط: VRAM ← الكثيف وذاكرة السياق والطبقات الأخيرة، الذاكرة ← الباقي، ونموذج إصابة LRU مقيس |
 | `localgiant/residency.py` | مدير الإقامة (`mlock` لنطاقات البايتات في ذاكرة الصفحات المشتركة، و`mincore` للعرض) |
-| `localgiant/tune.py` | ضبط القراءة المسبقة |
+| `localgiant/tune.py` | ضبط القراءة المسبقة (root) |
+| `localgiant/native/lg_readahead.c` | مكتبة `LD_PRELOAD` تلغي مضاعفة القراءة المسبقة لملفات النموذج، تُبنى تلقائياً بمترجم النظام |
+| `localgiant/models.py` | `pick` و`pull`: كتالوج نماذج حقيقية، وقراءة ترويسات عن بُعد، وتنزيل مع الاستئناف |
 | `localgiant/bench.py` | تجارب cgroup، وقراءات القرص من `/proc/pid/io`، والتحقق من تطابق النص |
 | `localgiant/router/` | نقطة اتصال واحدة متوافقة مع OpenAI (LiteLLM) مع توجيه تلقائي بين نموذج سريع ونموذج كبير |
 | `localgiant/projects.yaml` | 133 مشروعاً مفتوح المصدر مصنّفة حسب أثرها على الجودة |
@@ -76,6 +85,8 @@ python -m localgiant serve model.gguf          # يشغّل llama-server على 
 ## حدود صريحة
 - النماذج الكثيفة (غير MoE) الأكبر من الذاكرة تبقى بطيئة: كل رمز يقرأ النموذج كله. LocalGiant يفيد مع MoE.
 - معالجة الطلب الطويل تلمس معظم الخبراء، فأول رد بعد طلب طويل يأخذ ثواني إضافية حين يكون النموذج أكبر من الذاكرة.
+- **«النص متطابق» يخص توزيعاً ثابتاً.** نقل خبراء بين المعالج وبطاقة الرسوميات قد يغيّر النص قليلاً في llama.cpp لاختلاف
+  التقريب الحسابي (ورقة IsoMoE). الجودة لا تنخفض، لكن النص قد لا يطابق التشغيل على المعالج وحده بتاً ببت.
 - طُوّر واختُبر على Linux. `tune` يحتاج صلاحية root. على macOS وWindows يعمل `plan` و`inspect` و`estimate`، وبقية الأوامر لم تُختبر هناك.
 
 </div>
@@ -83,7 +94,9 @@ python -m localgiant serve model.gguf          # يشغّل llama-server على 
 **English summary.** LocalGiant runs language models that are larger than your RAM on an ordinary PC, with no
 hosted service and no quality loss, on top of an unmodified llama.cpp. It reads the GGUF layout (down to each
 expert inside fused MoE tensors), probes the machine, places bytes across VRAM / RAM / SSD and launches
-`llama-server`. Measured on Qwen3.6-35B-A3B (20.5 GB) with 8 GB of RAM, CPU only: 4.0 tok/s, identical output.
-The biggest win was lowering the drive's read-ahead to 32 KB (−41% disk reads per token); statically pinning
+`llama-server`. `pick` ranks real models for your machine from their remote GGUF headers before you download
+anything. Measured on Qwen3.6-35B-A3B (20.5 GB) with 8 GB of RAM, CPU only: 3.8 tok/s without root, 4.0 with
+root, identical output. The biggest win is read-ahead: llama.cpp's POSIX_FADV_SEQUENTIAL doubles it, and a
+tiny LD_PRELOAD shim that undoes this cuts disk reads per token by 31% (−41% with the drive at 32 KB); statically pinning
 "hot" experts did *not* beat Linux's LRU page cache, and the report explains why. The former ASA swarm that ran
 on free GitHub Actions runners has been removed. Report: [docs/localgiant/REPORT.md](docs/localgiant/REPORT.md).
