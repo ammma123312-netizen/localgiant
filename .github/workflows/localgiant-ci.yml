@@ -1,0 +1,25 @@
+name: LocalGiant tests
+
+# Unit tests only (a few seconds). Nothing here runs or serves a model:
+# LocalGiant runs models on your own computer or server, not on CI runners.
+on:
+  push:
+    paths: ["localgiant/**", "tests/**", "pyproject.toml", ".github/workflows/localgiant-ci.yml"]
+  pull_request:
+    paths: ["localgiant/**", "tests/**", "pyproject.toml", ".github/workflows/localgiant-ci.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest pyyaml
+      - run: python -m pytest -q

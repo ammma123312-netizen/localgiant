@@ -1,0 +1,44 @@
+# LocalGiant router — zero cost: no subscriptions, no provider keys, local endpoints only.
+#
+#   lg-big  -> the big model on THIS machine or any server you run, served by llama-server
+#              (`python -m localgiant serve model.gguf`, port 8080) or any OpenAI-compatible engine
+#   lg-fast -> optional small local model for instant answers (a second llama-server, port 8001)
+#
+# LITELLM_MASTER_KEY is not a subscription: it is any random string you choose so the proxy
+# is not open to anyone on your network. Clients send it as their API key.
+#
+# Run:  localgiant/router/serve.sh   (creates the key, sets the defaults, starts LiteLLM on port 4000)
+
+model_list:
+  - model_name: lg-big
+    litellm_params:
+      model: openai/local   # llama-server answers whatever model name it is given
+      api_base: os.environ/LG_BIG_BASE
+      api_key: "none"
+      # A model bigger than RAM streams experts from the SSD: long answers can take minutes.
+      timeout: 7200
+      stream_timeout: 1800
+
+  - model_name: lg-fast
+    litellm_params:
+      model: openai/local
+      api_base: os.environ/LG_FAST_BASE
+      api_key: "none"
+      timeout: 120
+
+router_settings:
+  num_retries: 0
+  # llama-server serves one conversation per slot; queue rather than overload it.
+  max_parallel_requests: 2
+
+general_settings:
+  # Recent LiteLLM refuses to start an unauthenticated proxy.
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+litellm_settings:
+  # Exact-match cache only: identical request -> identical stored answer (lossless).
+  cache: true
+  cache_params:
+    type: local
+    ttl: 86400
+  request_timeout: 7200
