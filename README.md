@@ -1,6 +1,6 @@
 ---
-title: ASA
-emoji: 🌊
+title: LocalGiant
+emoji: 🧠
 colorFrom: blue
 colorTo: indigo
 sdk: docker
@@ -8,75 +8,96 @@ app_port: 7000
 pinned: false
 ---
 
-# ASA — تشغيل نموذج 763 مليار معلمة مجاناً وبجودته الكاملة
+# LocalGiant — نموذج ضخم على حاسوبك الشخصي
 
 <div dir="rtl">
 
-**ASA** مشروع مفتوح المصدر يشغّل نموذج اللغة العملاق **DeepSeek-V4.1-Flash** (763 مليار معلمة، ترخيص MIT)
-**بأوزانه الأصلية دون أي خسارة في الجودة**، **وبتكلفة صفر**، بلا اشتراكات ولا مفاتيح API مدفوعة. يوزّع النموذج على
-**سرب من مشغّلات GitHub Actions المجانية**، على طريقة Petals، لكنه مبني بالكامل داخل هذا المشروع.
+**LocalGiant** يشغّل نماذج لغة **أكبر من ذاكرة جهازك** على حاسوب عادي، بسرعة تكفي للاستعمال اليومي، دون أي خادم خارجي
+ودون أي خسارة في الجودة. يعمل فوق [llama.cpp](https://github.com/ggml-org/llama.cpp) دون تعديله: يقرأ تخطيط ملف النموذج،
+ويقيس جهازك، ويقرر أين يضع كل بايت (بطاقة الرسوميات، الذاكرة، القرص)، ثم يشغّل الخادم بالإعدادات الصحيحة.
 
-📄 **التقرير الكامل:** [docs/asa/REPORT.md](docs/asa/REPORT.md) · 🔬 **البحث والتفاصيل:** [docs/asa/README.md](docs/asa/README.md) ·
-🖥️ **ضمّ حاسوبك إلى السرب:** [docs/asa/SELF_HOSTED.md](docs/asa/SELF_HOSTED.md)
+> كان المشروع سابقاً **ASA**، وكان يوزّع النموذج على مشغّلات GitHub Actions المجانية. **حُذف ذلك الجزء كله**:
+> كل شيء الآن يعمل على جهازك أو على أي خادم تملكه. التاريخ محفوظ في [docs/localgiant/HISTORY-ASA.md](docs/localgiant/HISTORY-ASA.md).
+
+📄 **التقرير والقياسات:** [docs/localgiant/REPORT.md](docs/localgiant/REPORT.md) · 🔬 **البحث (مشاريع وأوراق):** [docs/localgiant/RESEARCH.md](docs/localgiant/RESEARCH.md)
+
+## الفكرة في سطرين
+سرعة توليد الرمز = البايتات المقروءة لكل رمز ÷ سرعة المكان الذي تُقرأ منه. نماذج **MoE** (مثل Qwen3.6-35B-A3B وDeepSeek)
+تقرأ جزءاً صغيراً من أوزانها في كل رمز، فيمكن أن يبقى معظم النموذج على قرص SSD. المطلوب إذن: أن تبقى البايتات **الساخنة**
+في الذاكرة، وألا يُقرأ من القرص **بايت واحد لا حاجة له**.
 
 ## النتائج المقيسة
-السؤال: «ما هي عاصمة المملكة العربية السعودية؟»
+Qwen3.6-35B-A3B (Q4_K_M، ملف 20.5 GB) على حاسوب بأربع أنوية ومعالج فقط، دون بطاقة رسوميات. الناتج مطابق حرفياً في كل التجارب.
 
-| التجربة | الإعداد | الزمن (8 رموز) | الجواب |
+| الذاكرة المتاحة | الإعداد | رمز/ثانية | قراءة القرص لكل رمز |
 |---|---|---|---|
-| حاوية واحدة | ذاكرة 15 GB، والنموذج (510 GB) يُقرأ من الشبكة دون تنزيله | ≈55 دقيقة | «عاصمة المملكة العربية» (قُطع عند حد الرموز) |
-| A3 | سرب من عاملين (التوزيع لم يكن يعمل بعد) | 2,053 ث | ✅ «عاصمة المملكة العربية السعودية» |
-| A5 | 4 عمال، توزيع حقيقي، اتصال موثّق | 944 ث | ✅ |
-| **A6** | 4 عمال، والخبراء على أقراصهم المحلية | **669 ث** | ✅ |
+| 8 GB (أقل من نصف النموذج) | llama.cpp الافتراضي | 3.6 | 0.19 GB |
+| 8 GB | **LocalGiant** (`tune` + `serve`) | **4.0** | **0.11 GB (−41%)** |
+| 6 GB | llama.cpp الافتراضي | 2.6 | 0.32 GB |
+| 6 GB | **LocalGiant** | قيد القياس | قيد القياس |
 
-في A5 وA6 قرأ المنسّق 1.47 GB فقط من الخبراء بنفسه، مقابل 104 GB في A3، فالعمل وُزّع فعلاً.
-
-## كيف يعمل
-```
-            ┌───────────────── GitHub Actions (مجاناً) ─────────────────┐
-  سؤالك ──► │  المنسّق: الانتباه والتوجيه وجدول engram ورأس المسودة       │
-            │     │  TLS + توكن OIDC من GitHub (لا منفذ مكشوف بلا مصادقة)  │
-            │     ├──► عامل 1: حصته من الخبراء   (expert + layer) % n == 0 │
-            │     ├──► عامل 2 …                                            │
-            │     └──► عامل 19                                             │
-            └──────────────────────────────────────────────────────────────┘
-                 الأوزان تُقرأ من Hugging Face مباشرة، بلا حساب وبلا مفتاح
-```
-
-| المكوّن | الملف | الوظيفة |
-|---|---|---|
-| حاسبة الجدوى | `asa/planner.py` | هل يتسع النموذج لجهاز ما، وكم ستكون سرعته |
-| HFFS | `asa/swarm/hffs.py` | يُظهر مستودع Hugging Face قرصاً محلياً دون تنزيله |
-| التخزين المحلي | `asa/swarm/stage.py` | كل جهاز يحتفظ بحصته فقط، في الذاكرة أو على القرص |
-| الاتصال الآمن | `asa/swarm/relay.py` | TLS مع مصادقة OIDC، وقياس زمن كل طبقة |
-| تحسين Colibrì | `asa/swarm/patch_colibri.py` | `TCP_NODELAY`: الرحلة الواحدة من 43 ms إلى 1.9 ms |
-| السرب | `.github/workflows/asa-swarm.yml` | منسّق وحتى 19 عاملاً |
-| الموجّه | `asa/router/` | نقطة اتصال واحدة متوافقة مع OpenAI، مع توجيه تلقائي |
-| من التطبيق | `asa/swarm/bridge.py` | نموذج `asa-swarm`: تسأل عبر GitHub Issue ويصلك الجواب لاحقاً |
-| المشاريع | `asa/projects.yaml` | 138 مشروعاً مفتوح المصدر مصنّفة حسب تأثيرها على الجودة |
+أهم ما تعلمناه (التفاصيل في التقرير):
+- **أكبر ربح كان في القراءة المسبقة للقرص.** الافتراضي في Linux يقرأ 128 KB حول كل خطأ صفحة، ومعظمها خبراء لم يطلبها أحد.
+  32 KB تخفض قراءة القرص 41%. `python -m localgiant tune model.gguf --apply` يضبطها.
+- **قفل «الخبراء الساخنة» في الذاكرة لم يسرّع شيئاً.** ذاكرة الصفحات في Linux أذكى من أي ترتيب ثابت لأنها تتبع ما استُعمل للتو.
+  الأداة موجودة (`--pin`) لكنها ليست الافتراضي، والتقرير يشرح لماذا.
+- **المخطط يتوقع السرعة قبل التنزيل:** توقّع 0.186 GB من القرص لكل رمز، والمقيس 0.188.
 
 ## التشغيل
-- **على GitHub:** عدّل `asa/swarm/request.json` (السؤال، وعدد العمال، وعدد الرموز) وارفعه، أو افتح Issue عليها الوسم `asa-ask`.
-- **على جهازك:** `./asa/swarm/node_setup.sh`، ثم `coli run --model ~/asa-swarm/view "سؤالك"`.
-- **حساب الجدوى:** `python -m asa.planner --swarm 19` أو `python -m asa.planner --list`.
+```bash
+# 1) ابنِ llama.cpp (يكتشف CUDA أو ROCm أو Metal أو Vulkan تلقائياً)
+scripts/localgiant/install.sh
+
+# 2) نزّل نموذج MoE بصيغة GGUF، مثلاً Qwen3.6-35B-A3B Q4_K_M (≈20 GB)، ثم:
+python -m localgiant plan  model.gguf          # أين سيوضع كل شيء، والسرعة المتوقعة
+sudo python -m localgiant tune model.gguf --apply   # القراءة المسبقة 32 KB (مرة واحدة، Linux)
+python -m localgiant serve model.gguf          # يشغّل llama-server على http://127.0.0.1:8080/v1
+```
+أي عميل متوافق مع OpenAI يعمل معه، ومنه تطبيق Odysseus المرفق أدناه.
+
+| الأمر | الوظيفة |
+|---|---|
+| `plan` | يقرأ الملف ويقيس الجهاز، ثم يوزّع البايتات ويقدّر السرعة ويطبع أمر llama.cpp |
+| `serve` | `plan` ثم تشغيل الخادم (`--dry-run` للطباعة فقط، `--pin dense/hot` للقفل الاختياري) |
+| `tune` | يعرض أو يضبط القراءة المسبقة للقرص الذي يحمل النموذج |
+| `inspect` | حجم الجزء الكثيف والخبراء وذاكرة السياق لكل رمز |
+| `hotness` | توزيع استعمال الخبراء من ملف imatrix |
+| `pin` / `status` | مدير الإقامة: قفل نطاقات في الذاكرة، وعرض ما هو مقيم الآن |
+| `hw` | الذاكرة وعرض نطاق الذاكرة والقرص وبطاقات الرسوميات |
+| `estimate` | تقدير نماذج لم تنزّلها بعد (`--list`) |
+| `bench` | تجارب قابلة للتكرار بحدود ذاكرة حقيقية (cgroup) ومقارنة النص الناتج |
+
+## الكود
+| الملف | الوظيفة |
+|---|---|
+| `localgiant/gguf.py` | قارئ GGUF بلغة Python فقط: موضع كل موتر **وكل خبير** داخل الموترات المدمجة |
+| `localgiant/plan.py` | المخطط: VRAM ← الكثيف وذاكرة السياق والطبقات الأخيرة، الذاكرة ← الباقي، ونموذج إصابة LRU مقيس |
+| `localgiant/residency.py` | مدير الإقامة (`mlock` لنطاقات البايتات في ذاكرة الصفحات المشتركة، و`mincore` للعرض) |
+| `localgiant/tune.py` | ضبط القراءة المسبقة |
+| `localgiant/bench.py` | تجارب cgroup، وقراءات القرص من `/proc/pid/io`، والتحقق من تطابق النص |
+| `localgiant/router/` | نقطة اتصال واحدة متوافقة مع OpenAI مع توجيه تلقائي بين نموذج سريع ونموذج كبير |
+| `localgiant/projects.yaml` | 133 مشروعاً مفتوح المصدر مصنّفة حسب أثرها على الجودة |
 
 ## حدود صريحة
-- **السرعة:** أفضل نتيجة حتى الآن 669 ثانية لـ 8 رموز. العمل جارٍ على وضع الخبراء في الذاكرة والاتصال المباشر بين المشغّلات.
-- **شروط GitHub:** السرب تجربة تُشغَّل يدوياً لاختبار المشروع، وليس خدمة دائمة.
-- **الخصوصية:** سؤالك المرسَل عبر Issue يظهر علناً في المستودع.
+- النماذج الكثيفة (غير MoE) الأكبر من الذاكرة تبقى بطيئة: كل رمز يقرأ النموذج كله. LocalGiant يفيد مع MoE.
+- معالجة الطلب الطويل تلمس معظم الخبراء، فأول رد بعد طلب طويل يأخذ ثواني إضافية حين يكون النموذج أكبر من الذاكرة.
+- طُوّر واختُبر على Linux. `tune` يحتاج صلاحية root. على macOS وWindows يعمل `plan` و`inspect` و`estimate`، وبقية الأوامر لم تُختبر هناك.
 
 </div>
 
-**English summary:** ASA runs DeepSeek-V4.1-Flash (763B, MIT) at native precision with zero cost by spreading
-its experts over free GitHub Actions runners (Colibri cluster mode, OIDC-authenticated links, weights streamed from
-Hugging Face). Best measured run so far: 669 s for 8 tokens with 4 workers, correct answer. Full report:
-[docs/asa/REPORT.md](docs/asa/REPORT.md).
+**English summary.** LocalGiant runs language models that are larger than your RAM on an ordinary PC, with no
+hosted service and no quality loss, on top of an unmodified llama.cpp. It reads the GGUF layout (down to each
+expert inside fused MoE tensors), probes the machine, places bytes across VRAM / RAM / SSD and launches
+`llama-server`. Measured on Qwen3.6-35B-A3B (20.5 GB) with 8 GB of RAM, CPU only: 4.0 tok/s, identical output.
+The biggest win was lowering the drive's read-ahead to 32 KB (−41% disk reads per token); statically pinning
+"hot" experts did *not* beat Linux's LRU page cache, and the report explains why. The former ASA swarm that ran
+on free GitHub Actions runners has been removed. Report: [docs/localgiant/REPORT.md](docs/localgiant/REPORT.md).
 
 ---
 
 ## التطبيق المرفق (Odysseus)
-يتضمّن المستودع أيضاً تطبيق **Odysseus**، وهو واجهة محادثة تعمل على جهازك. ASA مبني فوقه، فيعمل الموجّه داخل حاويته،
-ويُسجَّل نموذج `asa-swarm` فيه. الأسماء الداخلية (أمر `odysseus` ومتغيرات `ODYSSEUS_*`) بقيت كما هي حتى تظل الإعدادات
+يتضمّن المستودع أيضاً تطبيق **Odysseus**، وهو واجهة محادثة تعمل على جهازك. LocalGiant يعمل معه: الموجّه
+(`localgiant/router/`) يعرض النموذج المحلي باسم `lg-big` داخل التطبيق. الأسماء الداخلية (أمر `odysseus` ومتغيرات `ODYSSEUS_*`) بقيت كما هي حتى تظل الإعدادات
 الحالية تعمل.
 
 ```
