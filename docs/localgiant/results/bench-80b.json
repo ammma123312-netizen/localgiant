@@ -1,0 +1,95 @@
+{
+  "identical_text_across_arms": false,
+  "results": [
+    {
+      "arm": "base@fadv=normal",
+      "ram_gb": 8.0,
+      "load_s": 26.1,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 3.05,
+          "prompt_tok_s": 2.91,
+          "prompt_tokens": 32,
+          "prompt_s": 11.0,
+          "prefill_disk_gb": 5.9,
+          "tokens": 64,
+          "decode_disk_gb": 8.06,
+          "text": "نماذج خليط الخبراء (Mixture of Experts - MoE) تعمل بسرعة على الحواسيب الشخصية لأنها **لا تستخدم جميع \"الخبراء\" (الوحدات) في كل عملية تمرير**، بل تختار فقط عددًا قليلًا منها (مثل "
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 2.6,
+          "prompt_tok_s": 2.52,
+          "prompt_tokens": 20,
+          "prompt_s": 7.94,
+          "prefill_disk_gb": 5.2,
+          "tokens": 64,
+          "decode_disk_gb": 9.99,
+          "text": "A hash map handles collisions when two or more keys produce the same hash index, leading to multiple entries competing for the same slot. To resolve this, common strategies include chaining, where each slot points to a linked list (or another structure) holding all colliding entries, or open addressing, which probes for the next available"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 2.49,
+          "prompt_tok_s": 3.06,
+          "prompt_tokens": 27,
+          "prompt_s": 8.84,
+          "prefill_disk_gb": 5.96,
+          "tokens": 64,
+          "decode_disk_gb": 11.73,
+          "text": "```python\ndef fibonacci_iterative(n):\n    \"\"\"\n    Return the n-th Fibonacci number using an iterative approach.\n    \n    The Fibonacci sequence is defined as:\n    F(0) = 0, F(1) = 1, and F(n) = F(n-1) + F(n-2"
+        }
+      ],
+      "decode_tok_s_mean": 2.71,
+      "decode_disk_gb_per_token": 0.1551,
+      "prefill_disk_gb_mean": 5.69,
+      "prompt_s_mean": 9.26,
+      "cgroup_peak_gb": 8.0
+    },
+    {
+      "arm": "base@fadv=normal@experts=8",
+      "ram_gb": 8.0,
+      "load_s": 24.1,
+      "runs": [
+        {
+          "prompt": "ar",
+          "decode_tok_s": 4.47,
+          "prompt_tok_s": 5.4,
+          "prompt_tokens": 32,
+          "prompt_s": 5.92,
+          "prefill_disk_gb": 4.92,
+          "tokens": 64,
+          "decode_disk_gb": 6.7,
+          "text": "نماذج خليط الخبراء (Mixture of Experts - MoE) تعمل بسرعة على الحواسيب الشخصية لأنها **لا تستخدم جميع \"الخبراء\" (الطبقات الصغيرة) في كل عملية تمرير**، بل تختار فقط عددًا قليلًا منها"
+        },
+        {
+          "prompt": "en",
+          "decode_tok_s": 3.82,
+          "prompt_tok_s": 3.85,
+          "prompt_tokens": 20,
+          "prompt_s": 5.19,
+          "prefill_disk_gb": 4.06,
+          "tokens": 64,
+          "decode_disk_gb": 7.93,
+          "text": "A hash map handles collisions when two or more keys produce the same hash code, causing them to map to the same index in the underlying array. To resolve this, common techniques include chaining, where each array index points to a linked list (or another structure) holding all entries with the same hash, or open addressing,"
+        },
+        {
+          "prompt": "code",
+          "decode_tok_s": 3.54,
+          "prompt_tok_s": 4.8,
+          "prompt_tokens": 27,
+          "prompt_s": 5.62,
+          "prefill_disk_gb": 4.55,
+          "tokens": 64,
+          "decode_disk_gb": 9.76,
+          "text": "```python\ndef fibonacci_iterative(n):\n    \"\"\"\n    Return the n-th Fibonacci number using an iterative approach.\n    \n    The Fibonacci sequence is defined as:\n    F(0) = 0, F(1) = 1, and F(n) = F(n-1) + F(n-2"
+        }
+      ],
+      "decode_tok_s_mean": 3.94,
+      "decode_disk_gb_per_token": 0.127,
+      "prefill_disk_gb_mean": 4.51,
+      "prompt_s_mean": 5.58,
+      "cgroup_peak_gb": 8.0
+    }
+  ]
+}
