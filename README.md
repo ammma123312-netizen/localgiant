@@ -38,7 +38,7 @@ Qwen3.6-35B-A3B (Q4_K_M، ملف 20.5 GB) على حاسوب بأربع أنوي�
 - **المخطط يتوقع السرعة قبل التنزيل:** توقّع 0.186 GB من القرص لكل رمز، والمقيس 0.188.
 
 ## أكبر نموذج مقيس بذاكرة 8 GB: ‏80 مليار معامل
-`python -m localgiant pull qwen3-next-80b-q2x` ثم `serve` على الجزء الأول. 2.7 رمز/ث بذاكرة 8 GB (3.9 مع `--experts 8`)، على llama.cpp العادي.
+`python -m localgiant pull qwen3-next-80b-q2x` ثم `serve` على الجزء الأول. 2.7 رمز/ث بذاكرة 8 GB، أو 3.9 مع `--experts 8` (اختياري: الحيرة +1.3% فقط، مقيسة)، على llama.cpp العادي.
 الملف من مشروع [smolmaxxing](https://github.com/hyperionaidev/smolmaxxing) (خبراء 2 بت: يخسر قليلاً من الجودة، التفاصيل في التقرير، القسم ط).
 ولـ 35B بسرعة المحادثة: `pull qwen3.6-35b-q2x` (7.2 رمز/ث بذاكرة 8 GB).
 
@@ -117,5 +117,5 @@ root, identical output. The biggest win is read-ahead: llama.cpp's POSIX_FADV_SE
 tiny LD_PRELOAD shim that undoes this cuts disk reads per token by 31% (−41% with the drive at 32 KB); statically pinning
 "hot" experts did *not* beat Linux's LRU page cache, and the report explains why. 200B+ models need about 16 GB and a fast NVMe for ~1 tok/s; 8 GB is not enough for them
 (their always-read dense part alone is 6+ GB). Measured with 8 GB on stock llama.cpp: an 80B MoE (Qwen3-Next-80B, 2-bit
-experts from smolmaxxing) at 2.7 tok/s, and Qwen3.6-35B with that file mix at 7.2 tok/s (lossy: KLD 0.18). `serve --experts 6` is an opt-in, lossy +28% (perplexity +5%, measured). The former ASA swarm that ran
+experts from smolmaxxing) at 2.7 tok/s (3.9 with opt-in `--experts 8`, perplexity +1.3%), and Qwen3.6-35B with that file mix at 7.2 tok/s (lossy: KLD 0.18). `serve --experts 6` is an opt-in, lossy +28% (perplexity +5%, measured). The former ASA swarm that ran
 on free GitHub Actions runners has been removed. Report: [docs/localgiant/REPORT.md](docs/localgiant/REPORT.md).

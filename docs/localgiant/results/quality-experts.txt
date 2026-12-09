@@ -25,3 +25,10 @@ Mean PPL(Q)/PPL(base)         :   1.090593 ±   0.014368
 Mean    KLD:   0.177871 ±   0.004449
 RMS Δp    : 10.551 ± 0.365 %
 Same top p: 80.588 ± 0.715 %
+## 80b-k8 (hyperionaidev/Qwen3-Next-80B-A3B-phone-GGUF q3n-q2-full, base = same file with 10 experts, PPL(base) 12.3103; 8 chunks x 512, --no-repack)
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)                   :  12.461891 ±   0.820620
+Mean PPL(Q)/PPL(base)         :   1.012713 ±   0.006474
+Mean    KLD:   0.024641 ±   0.001533
+RMS Δp    :  4.520 ± 0.290 %
+Same top p: 92.745 ± 0.574 %
