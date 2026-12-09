@@ -19,3 +19,9 @@ Mean PPL(Q)/PPL(base)         :   1.078059 ±   0.014141
 Mean    KLD:   0.197533 ±   0.005926
 RMS Δp    : 10.989 ± 0.416 %
 Same top p: 79.118 ± 0.735 %
+## q2x (hyperionaidev/Qwen3.6-35B-A3B-phone-GGUF q36-q2-full.gguf), same base and text
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)/PPL(base)         :   1.090593 ±   0.014368
+Mean    KLD:   0.177871 ±   0.004449
+RMS Δp    : 10.551 ± 0.365 %
+Same top p: 80.588 ± 0.715 %
