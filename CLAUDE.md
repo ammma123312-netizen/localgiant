@@ -52,3 +52,7 @@ sudo python -m localgiant bench --server LLAMA_SERVER --model MODEL.gguf --ram-g
 - `.claude/skills/lg-experiment`: design, run and record a benchmark correctly.
 - `.claude/skills/lg-research`: survey new papers, projects and llama.cpp changes, and file them.
 - `.claude/skills/lg-ship`: the checklist before committing (tests, numbers, docs, branch).
+
+## Subagents for this repository (`.claude/agents/`)
+- `lg-reviewer`: read-only review of a change against the rules above; checks every number against docs/localgiant/results/. Run it before `lg-ship`.
+- `lg-scout`: finds new papers, projects and llama.cpp PRs, and sorts them into "usable today" vs "needs engine changes".

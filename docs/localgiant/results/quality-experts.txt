@@ -1,4 +1,4 @@
-# llama-perplexity, Qwen3.6-35B-A3B Q4_K_M as base, quality.txt (README+REPORT+HISTORY-ASA+plan.py+gguf.py), -c 512 --chunks 12
+# llama-perplexity, Qwen3.6-35B-A3B Q4_K_M as base, quality.txt (README+REPORT+HISTORY-ASA+plan.py+gguf.py; the exact file is results/quality.txt, sha256 e0a9bc767761a19f44872b4b9c8d9cd8977bf399cdf35de4e6bc43945a82564b), -c 512 --chunks 12
 ## base
 3.32.576.416 I Final estimate: PPL = 11.0156 +/- 0.58177
 ## k6
@@ -25,7 +25,9 @@ Mean PPL(Q)/PPL(base)         :   1.090593 ±   0.014368
 Mean    KLD:   0.177871 ±   0.004449
 RMS Δp    : 10.551 ± 0.365 %
 Same top p: 80.588 ± 0.715 %
-## 80b-k8 (hyperionaidev/Qwen3-Next-80B-A3B-phone-GGUF q3n-q2-full, base = same file with 10 experts, PPL(base) 12.3103; 8 chunks x 512, --no-repack)
+## 80b-base (hyperionaidev/Qwen3-Next-80B-A3B-phone-GGUF q3n-q2-full, 10 experts; text = results/quality.txt sha256 e0a9bc76...564b; -c 512 --chunks 8 --no-repack)
+Final estimate: PPL = 12.3103 +/- 0.80565
+## 80b-k8 (same file and text, --override-kv qwen3next.expert_used_count=int:8, --kl-divergence against 80b-base)
 chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
 Mean PPL(Q)                   :  12.461891 ±   0.820620
 Mean PPL(Q)/PPL(base)         :   1.012713 ±   0.006474
